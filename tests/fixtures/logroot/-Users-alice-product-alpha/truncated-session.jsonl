@@ -1,0 +1,3 @@
+{"isSidechain":false,"userType":"external","entrypoint":"cli","cwd":"/Users/alice/product/alpha","sessionId":"truncated-session","version":"2.0.0","gitBranch":"main","uuid":"t1","parentUuid":null,"type":"user","timestamp":"2026-06-08T09:00:00.000Z","message":{"role":"user","content":[{"type":"text","text":"Start a session."}]}}
+{"isSidechain":false,"userType":"external","entrypoint":"cli","cwd":"/Users/alice/product/alpha","sessionId":"truncated-session","version":"2.0.0","gitBranch":"main","uuid":"t2","parentUuid":"t1","type":"assistant","timestamp":"2026-06-08T09:00:01.000Z","message":{"role":"assistant","content":[{"type":"text","text":"On it."}]}}
+{"uuid":"t3","parentUuid":"t2","type":"assistant","timestamp":"2026-06-08T09:00:02.000Z","mess

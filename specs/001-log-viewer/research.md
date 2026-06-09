@@ -160,3 +160,26 @@ captures the verified shape.
 | Packaging | electron-builder, unsigned, single-arch (D12) |
 
 All `NEEDS CLARIFICATION` resolved → proceed to Phase 1.
+
+## Implementation notes (recorded during Phase 3 build, T069)
+
+Concretizations made while implementing; they refine — not contradict — the decisions above.
+
+- **Timeline item model is flat, not turn-nested.** Skills, Agents, Injections, and tool calls
+  are emitted as **top-level sibling** Timeline Items (an assistant turn carries only its
+  reasoning/text blocks; its tool calls follow as adjacent top-level items). This matches
+  CONTEXT.md's "top-level accordion units are the things that fired/ran … tool calls" and makes
+  every firing independently **filterable (FR-022)**, **jumpable in one action (SC-002)**, and
+  reachable as an Agent Run in **≤ 2 actions (SC-003)** — stronger than nesting tool calls
+  under turns. List-type Injections still expand to one **child** row per listed item (FR-014).
+- **`agentId` representation.** The Agent-run join key is read from the `agentId` field on the
+  `tool_result` block that answers the `Agent` `tool_use` (the verified 1:1 link, D11); the
+  transcript file is `subagents/agent-<agentId>.jsonl`. A missing file → "transcript
+  unavailable".
+- **Spillover signal.** A tool result is treated as spilled when the originating `tool_use` id
+  has a `tool-results/<id>.txt` companion file (discovered in the main process and passed to
+  the pure classifier), or when the inline `tool_result` is flagged `externalized: true`. The
+  full text loads lazily via `toolResult:load`.
+- **Test seams.** `CLV_LOG_ROOT` (override the enumerated log root) and `CLV_USER_DATA`
+  (isolate persisted settings) env vars let the Playwright E2E drive the built app against a
+  throwaway fixture tree; both are unset — and therefore inert — in production.

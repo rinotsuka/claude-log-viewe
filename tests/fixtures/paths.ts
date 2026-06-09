@@ -1,0 +1,19 @@
+/** Shared fixture paths for the contract/unit tests (tests/fixtures/logroot/). */
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const here = dirname(fileURLToPath(import.meta.url));
+
+export const FIXTURE_ROOT = join(here, 'logroot');
+
+export const ALPHA_ID = '-Users-alice-product-alpha';
+export const ALPHA2_ID = '-Users-alice-product-alpha-2';
+export const BETA_ID = '-Users-alice-product-beta';
+export const EMPTY_ID = '-Users-alice-product-empty';
+
+export const ALPHA_DIR = join(FIXTURE_ROOT, ALPHA_ID);
+
+export const RICH_SESSION = join(ALPHA_DIR, 'rich-session.jsonl');
+export const TRUNCATED_SESSION = join(ALPHA_DIR, 'truncated-session.jsonl');
+export const PLAIN_SESSION = join(ALPHA_DIR, 'plain-session.jsonl');
+export const RICH_COMPANION = join(ALPHA_DIR, 'rich-session');
