@@ -15,17 +15,17 @@
 `deriveFolderName`（純関数）を対象に、main を起動せず実行する。
 
 ```bash
-npm run test:unit -- folderName
+npm test -- folderName
 ```
 
 期待する振る舞い（[data-model.md](./data-model.md) 導出規則に対応）:
 
-| 入力 cwd | 入力 decodedPath | 期待 folderName | 検証する要件 |
-|----------|------------------|-----------------|--------------|
-| `/Users/foo/claude-log-viewer` | （任意） | `claude-log-viewer` | FR-002 ハイフン保持 / SC-001 |
-| `null`（取得不可） | `/Users/foo/claude/log/viewer` | `viewer` | FR-005 フォールバック |
-| `null` | `""` | （= `id`、非空） | FR-005 / SC-004 最終手段 |
-| `/Users/a/proj` と `/Users/b/proj` | — | 双方 `proj`（id と cwd で判別可） | FR-004 / SC-003 |
+| 入力 cwd                           | 入力 decodedPath               | 期待 folderName                   | 検証する要件                 |
+| ---------------------------------- | ------------------------------ | --------------------------------- | ---------------------------- |
+| `/Users/foo/claude-log-viewer`     | （任意）                       | `claude-log-viewer`               | FR-002 ハイフン保持 / SC-001 |
+| `null`（取得不可）                 | `/Users/foo/claude/log/viewer` | `viewer`                          | FR-005 フォールバック        |
+| `null`                             | `""`                           | （= `id`、非空）                  | FR-005 / SC-004 最終手段     |
+| `/Users/a/proj` と `/Users/b/proj` | —                              | 双方 `proj`（id と cwd で判別可） | FR-004 / SC-003              |
 
 合格基準: 全ケースで非空ラベルを返し、ハイフンが区切りに変換されないこと。
 

@@ -1,0 +1,1 @@
+{"isSidechain":false,"userType":"external","entrypoint":"cli","cwd":"/Users/alice/product/claude-log-viewer","sessionId":"clv-session","version":"2.0.0","gitBranch":"main","uuid":"c1","parentUuid":null,"type":"user","timestamp":"2026-06-08T05:00:00.000Z","message":{"role":"user","content":[{"type":"text","text":"Viewer project."}]}}

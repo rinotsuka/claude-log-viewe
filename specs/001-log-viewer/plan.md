@@ -62,7 +62,7 @@ Session Summary, Firing Timeline, Settings, and empty/error states.
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+_GATE: Must pass before Phase 0 research. Re-check after Phase 1 design._
 
 The project constitution at `.specify/memory/constitution.md` is an **unratified template**
 (all placeholder principles) — it defines no concrete, enforceable gates. The Constitution
@@ -79,8 +79,8 @@ documented guardrails as de-facto gates, all satisfied by this plan:
 - **Responsiveness at scale**: parse-in-main + delta tailing + lazy loading + virtual scroll. —
   Satisfied by the architecture and performance goals above.
 
-*Re-evaluation after Phase 1 design: still PASS — no new violations introduced; see
-[research.md](./research.md) for the rationale behind each library choice.*
+_Re-evaluation after Phase 1 design: still PASS — no new violations introduced; see
+[research.md](./research.md) for the rationale behind each library choice._
 
 > If a real constitution is later ratified via `/speckit-constitution`, re-run this gate.
 
@@ -167,5 +167,5 @@ they must stay pure/Node-only so they can run under Vitest without Electron.
 > intentionally empty.
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
-|-----------|------------|-------------------------------------|
-| — | — | — |
+| --------- | ---------- | ------------------------------------ |
+| —         | —          | —                                    |

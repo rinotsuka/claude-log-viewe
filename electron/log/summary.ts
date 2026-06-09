@@ -101,7 +101,10 @@ export function buildSummaryPatch(newEntries: Entry[], newItems: TimelineItem[])
       byNameDelta: sub.toolCalls.byName,
       firstItemId: sub.toolCalls.firstItemId,
     },
-    instructions: { byKindDelta: sub.instructions.byKind, firstItemId: sub.instructions.firstItemId },
+    instructions: {
+      byKindDelta: sub.instructions.byKind,
+      firstItemId: sub.instructions.firstItemId,
+    },
     hooks: {
       successDelta: sub.hooks.successCount,
       errorDelta: sub.hooks.errorCount,

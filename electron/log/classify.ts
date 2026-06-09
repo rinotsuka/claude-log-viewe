@@ -216,7 +216,12 @@ export function buildTimeline(entries: Entry[], ctx: BuildContext = {}): Timelin
           timestamp: ts,
           expandable: true,
           expanded: false,
-          content: { kind: 'conversation', role: 'assistant', skill: entry.attributionSkill, blocks: tb },
+          content: {
+            kind: 'conversation',
+            role: 'assistant',
+            skill: entry.attributionSkill,
+            blocks: tb,
+          },
           searchText: lower(text, entry.attributionSkill),
         });
       }
@@ -309,7 +314,11 @@ export function buildTimeline(entries: Entry[], ctx: BuildContext = {}): Timelin
             stderr: typeof h['stderr'] === 'string' ? (h['stderr'] as string) : undefined,
             content: typeof h['content'] === 'string' ? (h['content'] as string) : undefined,
           },
-          searchText: lower(hookLabel(inj), String(h['hookEvent'] ?? ''), String(h['stdout'] ?? '')),
+          searchText: lower(
+            hookLabel(inj),
+            String(h['hookEvent'] ?? ''),
+            String(h['stdout'] ?? ''),
+          ),
         });
       } else {
         const listItems = LIST_INJECTION_TYPES.has(inj.type) ? listInjectionItems(inj) : [];

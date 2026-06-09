@@ -1,0 +1,1 @@
+{"isSidechain":false,"userType":"external","entrypoint":"cli","cwd":"/Users/alice/product/widget","sessionId":"widget-a-session","version":"2.0.0","gitBranch":"main","uuid":"wa1","parentUuid":null,"type":"user","timestamp":"2026-06-08T04:00:00.000Z","message":{"role":"user","content":[{"type":"text","text":"Widget under product."}]}}

@@ -14,7 +14,12 @@ beforeAll(() => {
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const line = (uuid: string) =>
-  JSON.stringify({ uuid, parentUuid: null, type: 'user', message: { role: 'user', content: [{ type: 'text', text: uuid }] } }) + '\n';
+  JSON.stringify({
+    uuid,
+    parentUuid: null,
+    type: 'user',
+    message: { role: 'user', content: [{ type: 'text', text: uuid }] },
+  }) + '\n';
 
 describe('readAppendedEntries (byte-offset tailing, D6/D7)', () => {
   it('returns all complete entries from offset 0', () => {

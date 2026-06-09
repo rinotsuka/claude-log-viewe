@@ -2,7 +2,21 @@ import { utimesSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { listProjects } from '../../electron/log/logRoot';
 import { listSessions } from '../../electron/log/sessions';
-import { ALPHA_DIR, ALPHA_ID, ALPHA2_ID, BETA_ID, EMPTY_ID, FIXTURE_ROOT, PLAIN_SESSION, RICH_SESSION, TRUNCATED_SESSION } from '../fixtures/paths';
+import {
+  ALPHA_DIR,
+  ALPHA_ID,
+  ALPHA2_ID,
+  BETA_ID,
+  CLV_ID,
+  EMPTY_ID,
+  FIXTURE_ROOT,
+  NOCWD_ID,
+  PLAIN_SESSION,
+  RICH_SESSION,
+  TRUNCATED_SESSION,
+  WIDGET_A_ID,
+  WIDGET_B_ID,
+} from '../fixtures/paths';
 
 // Pin mtimes so "most-recently-modified" is deterministic regardless of checkout order.
 beforeAll(() => {
@@ -36,6 +50,34 @@ describe('projects:list', () => {
   it('decodes a display path while keeping the encoded id as the key', () => {
     const alpha = projects.find((p) => p.id === ALPHA_ID)!;
     expect(alpha.decodedPath.startsWith('/Users/alice/product')).toBe(true);
+  });
+
+  it('derives folderName + cwd from the newest session (FR-001/003)', () => {
+    const clv = projects.find((p) => p.id === CLV_ID)!;
+    expect(clv.cwd).toBe('/Users/alice/product/claude-log-viewer');
+    expect(clv.folderName).toBe('claude-log-viewer'); // hyphens preserved (SC-001)
+  });
+
+  it('never lets a folderName contain a path separator (SC-002)', () => {
+    for (const p of projects) {
+      expect(p.folderName).not.toContain('/');
+      expect(p.folderName.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('falls back to a non-empty folderName when no cwd is recorded (SC-004)', () => {
+    const nocwd = projects.find((p) => p.id === NOCWD_ID)!;
+    expect(nocwd.cwd).toBeNull();
+    expect(nocwd.folderName).toBe('nocwd'); // basename(decodedPath)
+  });
+
+  it('keeps same-basename projects distinct via cwd/id (FR-004, SC-003)', () => {
+    const a = projects.find((p) => p.id === WIDGET_A_ID)!;
+    const b = projects.find((p) => p.id === WIDGET_B_ID)!;
+    expect(a.folderName).toBe('widget');
+    expect(b.folderName).toBe('widget');
+    expect(a.cwd).not.toEqual(b.cwd); // full paths disambiguate
+    expect(a.id).not.toEqual(b.id);
   });
 });
 

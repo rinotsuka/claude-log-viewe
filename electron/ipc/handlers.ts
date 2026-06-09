@@ -9,12 +9,7 @@
 import { join } from 'node:path';
 import fs from 'node:fs';
 import { ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from 'electron';
-import {
-  IPC,
-  type OpenSessionResult,
-  type SessionSummary,
-  type Settings,
-} from '@shared/types';
+import { IPC, type OpenSessionResult, type SessionSummary, type Settings } from '@shared/types';
 import { getLogRoot, getSettings, setSettings } from '../settings/store';
 import { inspectLogRoot, listProjects, validateLogRootPath } from '../log/logRoot';
 import { isSafeId, listSessions, resolveSessionPath } from '../log/sessions';

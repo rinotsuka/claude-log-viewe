@@ -40,7 +40,10 @@ export function parseFullLog(text: string): ParsedLog {
   return { entries, endOffset, skippedLines: skipped };
 }
 
-export function buildSessionSnapshot(mainLogPath: string, ctx: BuildContext = {}): OpenSessionResult {
+export function buildSessionSnapshot(
+  mainLogPath: string,
+  ctx: BuildContext = {},
+): OpenSessionResult {
   const text = fs.readFileSync(mainLogPath, 'utf8');
   const { entries, endOffset, skippedLines } = parseFullLog(text);
   const items = buildTimeline(entries, ctx);

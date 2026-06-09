@@ -31,28 +31,33 @@ payloads must be JSON-serializable — no class instances/functions).
 ## Request/Response channels
 
 ### `logRoot:get`
+
 - **Req**: `{}`
 - **Res**: `{ path: string }`
 
 ### `logRoot:set`
+
 - **Req**: `{ path: string }`
 - **Res**: `{ ok: true, path: string } | { ok: false, error: LogRootError }`
 - **Notes**: validates existence/dir/readable; on success the project list should be
   re-fetched. (FR-028) `LogRootError = { kind: 'missing'|'not_dir'|'permission'|'empty', message: string }`.
 
 ### `projects:list`
+
 - **Req**: `{}`
 - **Res**: `{ projects: Project[] }` — `Project = { id, decodedPath, sessionCount, lastActivityAt }`
 - **Notes**: empty/unreadable root → `{ projects: [] }` plus a `logRoot:error` event (FR-002,
   FR-031). `id` is the full encoded name so near-identical projects stay distinct (edge case).
 
 ### `sessions:list`
+
 - **Req**: `{ projectId: string }`
 - **Res**: `{ sessions: SessionMeta[], activeSessionId: string | null }`
 - `SessionMeta = { id, mainLogPath, companionDir: string|null, sizeBytes, mtimeMs, title: string|null }`
 - **Notes**: `activeSessionId` = most-recently-modified (FR-003, FR-004).
 
 ### `session:open`
+
 - **Req**: `{ projectId: string, sessionId: string, follow: boolean }`
 - **Res**: `{ summary: SessionSummary, items: TimelineItem[], endOffset: number, skippedLines: number }`
 - **Notes**: parses the whole main log into Timeline Items + Summary (lazy content excluded).
@@ -61,32 +66,38 @@ payloads must be JSON-serializable — no class instances/functions).
   `session:delta` events. (FR-006..016, FR-010..012)
 
 ### `session:close`
+
 - **Req**: `{ sessionId: string }`
 - **Res**: `{ ok: true }`
 - **Notes**: detaches any tail watcher for that session.
 
-### `agentRun:load`  *(lazy — FR-025)*
+### `agentRun:load` _(lazy — FR-025)_
+
 - **Req**: `{ sessionId: string, agentId: string }`
 - **Res**: `{ found: true, items: TimelineItem[] } | { found: false }`
 - **Notes**: reads `subagents/agent-<agentId>.jsonl` on demand and returns its transcript as
   Timeline Items; `found:false` → render "transcript unavailable" (edge case, FR-017).
 
-### `toolResult:load`  *(lazy — FR-025)*
+### `toolResult:load` _(lazy — FR-025)_
+
 - **Req**: `{ sessionId: string, toolUseId: string }`
 - **Res**: `{ found: true, text: string } | { found: false }`
 - **Notes**: reads `tool-results/<toolUseId>.txt` on demand.
 
 ### `follow:set`
+
 - **Req**: `{ sessionId: string, enabled: boolean }`
 - **Res**: `{ ok: true }`
 - **Notes**: turns live-tailing for the open session off/on; re-attach resumes from current EOF
   (FR-018, FR-019). Does **not** change `selectionMode`.
 
 ### `settings:get`
+
 - **Req**: `{}`
 - **Res**: `Settings` — `{ logRoot, followByDefault, theme, fontSize }` (FR-029, FR-030).
 
 ### `settings:set`
+
 - **Req**: `Partial<Settings>`
 - **Res**: `Settings` (the merged, persisted result).
 - **Notes**: persisted via electron-store; survives restart (FR-030, SC-007).
@@ -96,21 +107,25 @@ payloads must be JSON-serializable — no class instances/functions).
 ## Event channels (main → renderer)
 
 ### `session:delta`
+
 - **Payload**: `{ sessionId: string, items: TimelineItem[], summaryPatch: SummaryPatch, endOffset: number, skippedLines: number }`
 - **When**: new bytes appended to a followed session; carries only the newly-parsed Items and
   an incremental Summary update. Renderer appends + updates counts (FR-018, SC-005).
 
 ### `session:newFile`
+
 - **Payload**: `{ projectId: string, session: SessionMeta }`
 - **When**: a brand-new session file appears in the watched project (FR-020).
 
 ### `project:activeChanged`
+
 - **Payload**: `{ projectId: string, activeSessionId: string }`
 - **When**: the most-recently-modified session changes. Renderer re-points **only** in
   `auto-follow` mode; in `manual` mode it updates the "active" marker but does not jump
   (FR-004, FR-021).
 
 ### `logRoot:error`
+
 - **Payload**: `{ error: LogRootError }`
 - **When**: the configured log root becomes empty/missing/unreadable; drives the empty/error
   state (FR-031, SC-008).
@@ -125,8 +140,14 @@ interface ClaudeLogViewerAPI {
   getLogRoot(): Promise<{ path: string }>;
   setLogRoot(req: { path: string }): Promise<SetLogRootResult>;
   listProjects(): Promise<{ projects: Project[] }>;
-  listSessions(req: { projectId: string }): Promise<{ sessions: SessionMeta[]; activeSessionId: string | null }>;
-  openSession(req: { projectId: string; sessionId: string; follow: boolean }): Promise<OpenSessionResult>;
+  listSessions(req: {
+    projectId: string;
+  }): Promise<{ sessions: SessionMeta[]; activeSessionId: string | null }>;
+  openSession(req: {
+    projectId: string;
+    sessionId: string;
+    follow: boolean;
+  }): Promise<OpenSessionResult>;
   closeSession(req: { sessionId: string }): Promise<{ ok: true }>;
   loadAgentRun(req: { sessionId: string; agentId: string }): Promise<AgentRunResult>;
   loadToolResult(req: { sessionId: string; toolUseId: string }): Promise<ToolResultResult>;

@@ -67,7 +67,10 @@ export function FilterBar(props: Props): JSX.Element {
             </label>
           ))}
           {onToggleHideHooks && (
-            <label className="fb-toggle fb-toggle-hidehooks" title="Hide high-volume successful hooks (FR-023)">
+            <label
+              className="fb-toggle fb-toggle-hidehooks"
+              title="Hide high-volume successful hooks (FR-023)"
+            >
               <input
                 type="checkbox"
                 checked={hideSuccessfulHooks ?? true}
@@ -91,10 +94,22 @@ export function FilterBar(props: Props): JSX.Element {
           {searchQuery ? (
             <span className="fb-matches">
               {matchCount > 0 ? `${(props.matchIndex ?? 0) + 1}/${matchCount}` : '0 matches'}
-              <button type="button" className="fb-btn" onClick={props.onPrevMatch} aria-label="Previous match" disabled={matchCount === 0}>
+              <button
+                type="button"
+                className="fb-btn"
+                onClick={props.onPrevMatch}
+                aria-label="Previous match"
+                disabled={matchCount === 0}
+              >
                 ↑
               </button>
-              <button type="button" className="fb-btn" onClick={props.onNextMatch} aria-label="Next match" disabled={matchCount === 0}>
+              <button
+                type="button"
+                className="fb-btn"
+                onClick={props.onNextMatch}
+                aria-label="Next match"
+                disabled={matchCount === 0}
+              >
                 ↓
               </button>
             </span>

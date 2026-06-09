@@ -10,7 +10,7 @@
 logs and renders them for debugging — primarily to see whether instructions, skills, and
 agents fired, and secondarily to read the full context sent to the model.
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - See at a glance what fired in a session (Priority: P1)
 
@@ -47,8 +47,8 @@ After spotting a firing in the summary or timeline, the developer expands it to 
 what happened: the model's reasoning, its text, the tool call and its arguments, the
 injected instruction text, or the full transcript of a subagent.
 
-**Why this priority**: Seeing *that* something fired is only useful if the developer can
-then see *what* it contained. Together with Story 1 this forms the usable MVP.
+**Why this priority**: Seeing _that_ something fired is only useful if the developer can
+then see _what_ it contained. Together with Story 1 this forms the usable MVP.
 
 **Independent Test**: Expand a skill firing, an injection, a tool call, and an agent run;
 confirm each reveals its full underlying content, and that list-type injections expand to one
@@ -160,7 +160,7 @@ list repopulates from the new location and persists across restarts.
   while the user is on auto-follow (not a manual selection), the viewer may follow the new
   active session; if the user has manually selected, it must not.
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
@@ -244,7 +244,7 @@ list repopulates from the new location and persists across restarts.
 - **FR-031**: System MUST show an informative empty/error state when the log root is empty,
   missing, or unreadable.
 
-### Key Entities *(include if feature involves data)*
+### Key Entities _(include if feature involves data)_
 
 - **Log Root**: The directory holding all logged projects; defaults to the standard location
   and is user-overridable.
@@ -269,7 +269,7 @@ list repopulates from the new location and persists across restarts.
 - **Settings**: User preferences — log root, default live-follow, theme, font size —
   persisted across restarts.
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 

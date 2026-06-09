@@ -25,7 +25,9 @@ describe('hardened BrowserWindow (security invariant 1)', () => {
 describe('preload exposes only the contracted surface (security invariant 2)', () => {
   const preload = read('preload/index.ts');
   it('exposes exactly one bridge named "api"', () => {
-    const exposed = [...preload.matchAll(/exposeInMainWorld\(\s*['"]([^'"]+)['"]/g)].map((m) => m[1]);
+    const exposed = [...preload.matchAll(/exposeInMainWorld\(\s*['"]([^'"]+)['"]/g)].map(
+      (m) => m[1],
+    );
     expect(exposed).toEqual(['api']);
   });
   it('does not expose a generic invoke escape hatch', () => {

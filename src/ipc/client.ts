@@ -28,8 +28,7 @@ function api(): ClaudeLogViewerAPI {
 /* ----- request/response ----------------------------------------------------- */
 
 export const getLogRoot = (): Promise<{ path: string }> => api().getLogRoot();
-export const setLogRoot = (path: string): Promise<SetLogRootResult> =>
-  api().setLogRoot({ path });
+export const setLogRoot = (path: string): Promise<SetLogRootResult> => api().setLogRoot({ path });
 export const listProjects = (): Promise<{ projects: Project[] }> => api().listProjects();
 export const listSessions = (
   projectId: string,
@@ -42,14 +41,10 @@ export const openSession = (
 ): Promise<OpenSessionResult> => api().openSession({ projectId, sessionId, follow });
 export const closeSession = (sessionId: string): Promise<{ ok: true }> =>
   api().closeSession({ sessionId });
-export const loadAgentRun = (
-  sessionId: string,
-  agentId: string,
-): Promise<AgentRunResult> => api().loadAgentRun({ sessionId, agentId });
-export const loadToolResult = (
-  sessionId: string,
-  toolUseId: string,
-): Promise<ToolResultResult> => api().loadToolResult({ sessionId, toolUseId });
+export const loadAgentRun = (sessionId: string, agentId: string): Promise<AgentRunResult> =>
+  api().loadAgentRun({ sessionId, agentId });
+export const loadToolResult = (sessionId: string, toolUseId: string): Promise<ToolResultResult> =>
+  api().loadToolResult({ sessionId, toolUseId });
 export const setFollow = (sessionId: string, enabled: boolean): Promise<{ ok: true }> =>
   api().setFollow({ sessionId, enabled });
 export const getSettings = (): Promise<Settings> => api().getSettings();

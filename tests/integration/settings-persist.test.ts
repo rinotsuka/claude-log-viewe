@@ -6,7 +6,12 @@ const { TMP } = vi.hoisted(() => ({
   TMP: `${process.env.TMPDIR ?? '/tmp'}/clv-settings-${process.pid}`,
 }));
 vi.mock('electron', () => ({
-  app: { getPath: () => TMP, getName: () => 'clv-test', getVersion: () => '0.0.0', name: 'clv-test' },
+  app: {
+    getPath: () => TMP,
+    getName: () => 'clv-test',
+    getVersion: () => '0.0.0',
+    name: 'clv-test',
+  },
 }));
 
 import { getSettings, setSettings, __resetStoreForTests } from '../../electron/settings/store';
@@ -17,7 +22,12 @@ afterAll(() => rmSync(TMP, { recursive: true, force: true }));
 
 describe('settings persistence (FR-030, SC-007)', () => {
   it('returns persisted values after a simulated restart', () => {
-    setSettings({ theme: 'light', fontSize: 18, followByDefault: false, logRoot: '/tmp/custom-root' });
+    setSettings({
+      theme: 'light',
+      fontSize: 18,
+      followByDefault: false,
+      logRoot: '/tmp/custom-root',
+    });
     // Simulate an app restart: drop the in-memory store so it re-reads from disk.
     __resetStoreForTests();
     const s = getSettings();

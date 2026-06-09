@@ -154,11 +154,22 @@ export interface GenericInjection {
  * Log Domain — file/project/session metadata
  * ========================================================================== */
 
-/** One subdirectory of the Log Root (data-model.md §A). */
+/** One subdirectory of the Log Root (data-model.md §A; extended in 002). */
 export interface Project {
   /** Full encoded directory name; stable key, never truncated (distinguishability). */
   id: string;
-  /** Human-readable working directory, decoded from `id`. */
+  /**
+   * Selector primary label = the trailing segment of the true working directory
+   * (e.g. `claude-log-viewer`). Always non-empty: derived from `cwd`, else
+   * `basename(decodedPath)`, else `id` (deriveFolderName fallback ladder, 002 D3).
+   */
+  folderName: string;
+  /**
+   * Full working-directory path for disambiguation (selector tooltip). The true `cwd`
+   * recorded in the newest session's head; `null` when it cannot be recovered.
+   */
+  cwd: string | null;
+  /** Human-readable working directory, decoded from `id`. Kept for fallback/compat. */
   decodedPath: string;
   sessionCount: number;
   /** Max session mtime (ms) — for sorting / "active" hints. */
@@ -183,13 +194,7 @@ export interface SessionMeta {
  * ========================================================================== */
 
 /** Filter categories (FR-022). */
-export type FiringKind =
-  | 'skill'
-  | 'agent'
-  | 'instruction'
-  | 'hook'
-  | 'tool'
-  | 'conversation';
+export type FiringKind = 'skill' | 'agent' | 'instruction' | 'hook' | 'tool' | 'conversation';
 
 export type HookStatus = 'success' | 'non_blocking_error' | 'blocking_error';
 
@@ -218,10 +223,25 @@ export interface RenderBlock {
 export type TimelineContent =
   | { kind: 'conversation'; role: 'user' | 'assistant'; skill?: string; blocks: RenderBlock[] }
   | { kind: 'tool'; name: string; input: unknown; result?: ToolResultView | null }
-  | { kind: 'agent'; subagentType: string; description: string; prompt: string; status?: string; agentId: string }
+  | {
+      kind: 'agent';
+      subagentType: string;
+      description: string;
+      prompt: string;
+      status?: string;
+      agentId: string;
+    }
   | { kind: 'skill'; skillName: string; input?: unknown }
   | { kind: 'instruction'; injectionType: string; content?: string }
-  | { kind: 'hook'; hookName: string; hookEvent: string; status: HookStatus; stdout?: string; stderr?: string; content?: string };
+  | {
+      kind: 'hook';
+      hookName: string;
+      hookEvent: string;
+      status: HookStatus;
+      stdout?: string;
+      stderr?: string;
+      content?: string;
+    };
 
 export interface ToolResultView {
   text: string;
@@ -315,17 +335,11 @@ export interface OpenSessionResult {
   skippedLines: number;
 }
 
-export type SetLogRootResult =
-  | { ok: true; path: string }
-  | { ok: false; error: LogRootError };
+export type SetLogRootResult = { ok: true; path: string } | { ok: false; error: LogRootError };
 
-export type AgentRunResult =
-  | { found: true; items: TimelineItem[] }
-  | { found: false };
+export type AgentRunResult = { found: true; items: TimelineItem[] } | { found: false };
 
-export type ToolResultResult =
-  | { found: true; text: string }
-  | { found: false };
+export type ToolResultResult = { found: true; text: string } | { found: false };
 
 export interface SessionDelta {
   sessionId: string;

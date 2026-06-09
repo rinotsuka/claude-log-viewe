@@ -21,7 +21,12 @@ function waitFor(cond: () => boolean, timeout = 12_000, step = 40): Promise<void
 }
 
 const line = (uuid: string) =>
-  JSON.stringify({ uuid, parentUuid: null, type: 'user', message: { role: 'user', content: [{ type: 'text', text: uuid }] } }) + '\n';
+  JSON.stringify({
+    uuid,
+    parentUuid: null,
+    type: 'user',
+    message: { role: 'user', content: [{ type: 'text', text: uuid }] },
+  }) + '\n';
 
 let dir: string;
 let follower: SessionFollower;
@@ -41,7 +46,13 @@ beforeEach(async () => {
   const mainLogPath = join(dir, 'session.jsonl');
   writeFileSync(mainLogPath, line('seed'));
   follower = new SessionFollower(
-    { projectId: 'proj', sessionId: 'session', projectDir: dir, mainLogPath, startOffset: Buffer.byteLength(line('seed')) },
+    {
+      projectId: 'proj',
+      sessionId: 'session',
+      projectDir: dir,
+      mainLogPath,
+      startOffset: Buffer.byteLength(line('seed')),
+    },
     emitter,
     { usePolling: true, interval: 30 },
   );
@@ -63,10 +74,14 @@ describe('live following (FR-018, FR-020)', () => {
     expect(all).not.toContain('seed'); // only new entries, never re-sent
   });
 
-  it('emits session:newFile when a brand-new .jsonl appears in the project', { timeout: 20_000 }, async () => {
-    writeFileSync(join(dir, 'fresh.jsonl'), line('x'));
-    await waitFor(() => newFiles.length > 0);
-    expect(newFiles[0].session.id).toBe('fresh');
-    expect(newFiles[0].projectId).toBe('proj');
-  });
+  it(
+    'emits session:newFile when a brand-new .jsonl appears in the project',
+    { timeout: 20_000 },
+    async () => {
+      writeFileSync(join(dir, 'fresh.jsonl'), line('x'));
+      await waitFor(() => newFiles.length > 0);
+      expect(newFiles[0].session.id).toBe('fresh');
+      expect(newFiles[0].projectId).toBe('proj');
+    },
+  );
 });

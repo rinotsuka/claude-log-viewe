@@ -24,7 +24,13 @@ const ALPHA = join(ROOT, '-Users-alice-product-alpha');
 const ALPHA2 = join(ROOT, '-Users-alice-product-alpha-2');
 const BETA = join(ROOT, '-Users-alice-product-beta');
 const EMPTY = join(ROOT, '-Users-alice-product-empty');
-for (const d of [ALPHA, ALPHA2, BETA, EMPTY]) mkdirSync(d, { recursive: true });
+// 002 fixtures: a hyphenated cwd folder (SC-001/SC-002), two same-basename projects
+// under different parents (SC-003), and a project whose sessions carry no cwd (SC-004).
+const CLV = join(ROOT, '-Users-alice-product-claude-log-viewer');
+const WIDGET_A = join(ROOT, '-Users-alice-product-widget');
+const WIDGET_B = join(ROOT, '-Users-alice-work-widget');
+const NOCWD = join(ROOT, '-Users-alice-product-nocwd');
+for (const d of [ALPHA, ALPHA2, BETA, EMPTY, CLV, WIDGET_A, WIDGET_B, NOCWD]) mkdirSync(d, { recursive: true });
 
 const jsonl = (entries) => entries.map((e) => JSON.stringify(e)).join('\n') + '\n';
 const base = {
@@ -106,6 +112,41 @@ writeFileSync(
   join(BETA, 'gamma-session.jsonl'),
   jsonl([
     { ...base, cwd: '/Users/alice/product/beta', sessionId: 'gamma-session', uuid: 'g1', parentUuid: null, type: 'user', timestamp: '2026-06-08T06:00:00.000Z', message: { role: 'user', content: [{ type: 'text', text: 'Beta project.' }] } },
+  ]),
+);
+
+// ---- Hyphenated-cwd project (the bug's core: SC-001/SC-002) ------------------
+// cwd ends in a hyphenated folder; folderName must stay `claude-log-viewer`, never
+// `claude/log/viewer`. The encoded id is itself lossy (hyphens vs separators).
+writeFileSync(
+  join(CLV, 'clv-session.jsonl'),
+  jsonl([
+    { ...base, cwd: '/Users/alice/product/claude-log-viewer', sessionId: 'clv-session', uuid: 'c1', parentUuid: null, type: 'user', timestamp: '2026-06-08T05:00:00.000Z', message: { role: 'user', content: [{ type: 'text', text: 'Viewer project.' }] } },
+  ]),
+);
+
+// ---- Two same-basename projects under different parents (SC-003) -------------
+// Both folderName `widget`; only the full cwd / id distinguishes them.
+writeFileSync(
+  join(WIDGET_A, 'widget-a-session.jsonl'),
+  jsonl([
+    { ...base, cwd: '/Users/alice/product/widget', sessionId: 'widget-a-session', uuid: 'wa1', parentUuid: null, type: 'user', timestamp: '2026-06-08T04:00:00.000Z', message: { role: 'user', content: [{ type: 'text', text: 'Widget under product.' }] } },
+  ]),
+);
+writeFileSync(
+  join(WIDGET_B, 'widget-b-session.jsonl'),
+  jsonl([
+    { ...base, cwd: '/Users/alice/work/widget', sessionId: 'widget-b-session', uuid: 'wb1', parentUuid: null, type: 'user', timestamp: '2026-06-08T04:30:00.000Z', message: { role: 'user', content: [{ type: 'text', text: 'Widget under work.' }] } },
+  ]),
+);
+
+// ---- Project whose sessions carry no cwd (SC-004 fallback) -------------------
+// Entries omit `cwd`; folderName must fall back to basename(decodedPath) = `nocwd`,
+// never empty. `cwd` on the Project resolves to null.
+writeFileSync(
+  join(NOCWD, 'nocwd-session.jsonl'),
+  jsonl([
+    { isSidechain: false, userType: 'external', entrypoint: 'cli', sessionId: 'nocwd-session', version: '2.0.0', gitBranch: 'main', uuid: 'n1', parentUuid: null, type: 'user', timestamp: '2026-06-08T03:00:00.000Z', message: { role: 'user', content: [{ type: 'text', text: 'No cwd recorded.' }] } },
   ]),
 );
 

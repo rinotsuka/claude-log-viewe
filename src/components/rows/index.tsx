@@ -49,7 +49,10 @@ interface RowProps {
 export function ItemRow({ item, depth, expanded, onToggle }: RowProps): JSX.Element {
   const hookError = item.firingKind === 'hook' && item.status && item.status !== 'success';
   return (
-    <div className={`row row-${item.firingKind}${hookError ? ' row-hook-error' : ''}`} style={{ marginLeft: depth * 16 }}>
+    <div
+      className={`row row-${item.firingKind}${hookError ? ' row-hook-error' : ''}`}
+      style={{ marginLeft: depth * 16 }}
+    >
       <button
         type="button"
         className="row-header"
@@ -91,7 +94,11 @@ function ItemBody({ item }: { item: TimelineItem }): JSX.Element {
   }
 }
 
-function ConversationBody({ content }: { content: Extract<TimelineContent, { kind: 'conversation' }> }): JSX.Element {
+function ConversationBody({
+  content,
+}: {
+  content: Extract<TimelineContent, { kind: 'conversation' }>;
+}): JSX.Element {
   return (
     <div className="conversation">
       {content.skill && <div className="attribution">drove by skill: {content.skill}</div>}
@@ -105,7 +112,13 @@ function ConversationBody({ content }: { content: Extract<TimelineContent, { kin
   );
 }
 
-function ToolBody({ item, content }: { item: TimelineItem; content: Extract<TimelineContent, { kind: 'tool' }> }): JSX.Element {
+function ToolBody({
+  item,
+  content,
+}: {
+  item: TimelineItem;
+  content: Extract<TimelineContent, { kind: 'tool' }>;
+}): JSX.Element {
   return (
     <div className="tool">
       <Json label={`${content.name} input`} value={content.input} />
@@ -123,11 +136,20 @@ function ToolBody({ item, content }: { item: TimelineItem; content: Extract<Time
   );
 }
 
-function AgentBody({ item, content }: { item: TimelineItem; content: Extract<TimelineContent, { kind: 'agent' }> }): JSX.Element {
+function AgentBody({
+  item,
+  content,
+}: {
+  item: TimelineItem;
+  content: Extract<TimelineContent, { kind: 'agent' }>;
+}): JSX.Element {
   return (
     <div className="agent">
       <div className="agent-meta">
-        <div><strong>{content.subagentType}</strong>{content.status ? ` · ${content.status}` : ''}</div>
+        <div>
+          <strong>{content.subagentType}</strong>
+          {content.status ? ` · ${content.status}` : ''}
+        </div>
         {content.description && <div className="muted">{content.description}</div>}
       </div>
       {content.prompt && (
@@ -141,7 +163,11 @@ function AgentBody({ item, content }: { item: TimelineItem; content: Extract<Tim
   );
 }
 
-function InstructionBody({ content }: { content: Extract<TimelineContent, { kind: 'instruction' }> }): JSX.Element {
+function InstructionBody({
+  content,
+}: {
+  content: Extract<TimelineContent, { kind: 'instruction' }>;
+}): JSX.Element {
   return (
     <div className="instruction">
       <div className="block-label">{content.injectionType}</div>
@@ -150,7 +176,11 @@ function InstructionBody({ content }: { content: Extract<TimelineContent, { kind
   );
 }
 
-function HookBody({ content }: { content: Extract<TimelineContent, { kind: 'hook' }> }): JSX.Element {
+function HookBody({
+  content,
+}: {
+  content: Extract<TimelineContent, { kind: 'hook' }>;
+}): JSX.Element {
   return (
     <div className={`hook${content.status !== 'success' ? ' is-error' : ''}`}>
       <div className="block-label">
@@ -158,7 +188,9 @@ function HookBody({ content }: { content: Extract<TimelineContent, { kind: 'hook
       </div>
       {content.stdout && <pre className="block-text">{content.stdout}</pre>}
       {content.stderr && <pre className="block-text is-error">{content.stderr}</pre>}
-      {content.content && !content.stdout && !content.stderr && <pre className="block-text">{content.content}</pre>}
+      {content.content && !content.stdout && !content.stderr && (
+        <pre className="block-text">{content.content}</pre>
+      )}
     </div>
   );
 }
@@ -177,7 +209,8 @@ function LazyBlock({ item, label }: { item: TimelineItem; label: string }): JSX.
   if (state.status === 'idle' || state.status === 'loading') {
     return <div className="muted">Loading {label}…</div>;
   }
-  if (state.status === 'unavailable') return <div className="muted unavailable">{label} unavailable</div>;
+  if (state.status === 'unavailable')
+    return <div className="muted unavailable">{label} unavailable</div>;
   if (state.status === 'loaded-text') {
     return (
       <div className="tool-result">

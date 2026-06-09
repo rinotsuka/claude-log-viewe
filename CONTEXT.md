@@ -59,11 +59,11 @@ primary signal for "did an agent run?" — note these do NOT appear inline in th
 _Avoid_: sidechain file, child session
 
 **Agent Run**:
-One subagent invocation, reconstructed by joining two halves: the `Agent` tool_use in the
+One subagent invocation, reconstructed by joining two halves: the `Agent` tool*use in the
 main log (carrying `subagent_type`, `description`, `prompt`) and its matching Subagent
 Transcript. The join key is the **`agentId`**, which is embedded in the Agent tool_use's
 tool_result and also names the transcript file — a verified exact 1:1 link.
-_Avoid_: agent call, task, sidechain
+\_Avoid*: agent call, task, sidechain
 
 **Tool Result Spillover**:
 A `tool-results/<tool-use-id>.txt` file in a Session's companion directory holding a large
@@ -87,9 +87,9 @@ _Avoid_: activation, trigger event
 The main view — a single chronological column of nested accordions for one Session. The
 top-level accordion units are the things that fired/ran (Skills, Agents, Injections, tool
 calls); ordinary user/assistant turns appear between them. Reading full content (the
-secondary goal) is done by expanding an accordion. List-type Injections (skill_listing,
+secondary goal) is done by expanding an accordion. List-type Injections (skill*listing,
 agent_listing, mcp_instructions, deferred_tools) expand to one collapsible row per item.
-_Avoid_: event log, activity feed
+\_Avoid*: event log, activity feed
 
 **Session Summary**:
 A panel above the Firing Timeline giving the at-a-glance "what ran" overview for the

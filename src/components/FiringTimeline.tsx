@@ -5,7 +5,15 @@
  * `scrollToItem(id)` used by the Summary chips and search to jump to a row, expanding any
  * collapsed ancestors first (FR-009, SC-002). Per-kind expanded bodies live in `rows/`.
  */
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { FiringKind, TimelineItem } from '@shared/types';
 import { ItemRow } from './rows';
@@ -59,7 +67,11 @@ function flatten(
   return out;
 }
 
-function indexParents(items: TimelineItem[], parent: string | null = null, map = new Map<string, string | null>()): Map<string, string | null> {
+function indexParents(
+  items: TimelineItem[],
+  parent: string | null = null,
+  map = new Map<string, string | null>(),
+): Map<string, string | null> {
   for (const item of items) {
     map.set(item.id, parent);
     if (item.children?.length) indexParents(item.children, item.id, map);

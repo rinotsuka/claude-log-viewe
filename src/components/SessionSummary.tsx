@@ -23,7 +23,12 @@ export function SessionSummary({ summary, skippedLines, onJump }: Props): JSX.El
         <div className="chips">
           {summary.skills.length === 0 && <span className="muted">none</span>}
           {summary.skills.map((s) => (
-            <button key={s.name} type="button" className="chip chip-skill chip-jump" onClick={jump(s.firstItemId)}>
+            <button
+              key={s.name}
+              type="button"
+              className="chip chip-skill chip-jump"
+              onClick={jump(s.firstItemId)}
+            >
               <span className="chip-label">{s.name}</span>
               <span className="chip-count">{s.turnCount}</span>
             </button>
@@ -36,7 +41,12 @@ export function SessionSummary({ summary, skippedLines, onJump }: Props): JSX.El
         <div className="chips">
           {summary.agents.count === 0 && <span className="muted">none</span>}
           {summary.agents.runs.map((r) => (
-            <button key={r.agentId || r.firstItemId} type="button" className="chip chip-agent chip-jump" onClick={jump(r.firstItemId)}>
+            <button
+              key={r.agentId || r.firstItemId}
+              type="button"
+              className="chip chip-agent chip-jump"
+              onClick={jump(r.firstItemId)}
+            >
               <span className="chip-label">{r.subagentType}</span>
             </button>
           ))}
@@ -48,7 +58,11 @@ export function SessionSummary({ summary, skippedLines, onJump }: Props): JSX.El
         <div className="chips">
           {summary.toolCalls.total === 0 && <span className="muted">none</span>}
           {summary.toolCalls.total > 0 && (
-            <button type="button" className="chip chip-tool chip-jump" onClick={jump(summary.toolCalls.firstItemId)}>
+            <button
+              type="button"
+              className="chip chip-tool chip-jump"
+              onClick={jump(summary.toolCalls.firstItemId)}
+            >
               <span className="chip-label">total</span>
               <span className="chip-count">{summary.toolCalls.total}</span>
             </button>

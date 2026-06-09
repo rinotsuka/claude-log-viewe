@@ -27,7 +27,7 @@ Verified against the two real sessions under
   `names`/`skillCount`; `hook_success` carries `hookName`/`hookEvent`/`toolUseID`/`stdout`.
 - **`agentId`** is present on subagent-side records and is the documented exact-1:1 join key
   between an `Agent` tool_use (main log) and its `subagents/agent-<agentId>.jsonl` transcript.
-  *Note*: neither verification session had a companion `subagents/`/`tool-results/` directory,
+  _Note_: neither verification session had a companion `subagents/`/`tool-results/` directory,
   so the agent-run join and spillover loaders must be **resilient to an absent companion
   directory** (covered by the "no companion directory" edge case and FR-025); the join
   mechanics rely on the previously-verified format documented in CONTEXT.md.
@@ -40,6 +40,7 @@ captures the verified shape.
 ## Decisions
 
 ### D1 — Application shell: Electron
+
 - **Decision**: Electron (Chromium renderer + Node main process).
 - **Rationale**: Pre-decided in CONTEXT.md. Gives a Node-capable main process for unrestricted
   local filesystem access + tailing, a full web rendering stack for the accordion/virtualized
@@ -49,6 +50,7 @@ captures the verified shape.
   footprint, but throws away web-UI velocity and TS domain code) — both rejected.
 
 ### D2 — UI layer: React + TypeScript
+
 - **Decision**: React 18+ with TypeScript across main, preload, and renderer.
 - **Rationale**: Pre-decided. Component model fits the nested-accordion timeline; one language
   end-to-end lets `shared/types.ts` be the single source of truth for domain + IPC shapes.
@@ -56,6 +58,7 @@ captures the verified shape.
   vanilla — rejected (accordion/virtualization state is non-trivial).
 
 ### D3 — Build/dev tooling: electron-vite
+
 - **Decision**: `electron-vite` for dev server + production build of main/preload/renderer.
 - **Rationale**: Purpose-built for Electron + Vite + React/TS; handles the three build targets
   and HMR with minimal config; pairs naturally with electron-builder for packaging.
@@ -63,6 +66,7 @@ captures the verified shape.
   scripts (reinvents what electron-vite standardizes) — rejected.
 
 ### D4 — Process architecture: parse-in-main, stream deltas (ADR 0001)
+
 - **Decision**: Main process owns all `fs` reads + JSONL parsing; renderer receives structured
   data over IPC and never imports `fs`. Live-tail reads only newly-appended bytes and pushes
   **delta Entries**. Spillover + subagent transcripts are lazy-loaded.
@@ -72,6 +76,7 @@ captures the verified shape.
   (breaks security model; synchronous 19k-line parse freezes the UI thread).
 
 ### D5 — Timeline virtualization: @tanstack/react-virtual
+
 - **Decision**: `@tanstack/react-virtual` for the Firing Timeline.
 - **Rationale**: Headless, supports **dynamic/variable row measurement** — essential because
   accordion rows change height on expand/collapse — and renders only visible rows, satisfying
@@ -81,6 +86,7 @@ captures the verified shape.
   rejected in favor of the headless primitive.
 
 ### D6 — Live tailing + new-session detection
+
 - **Decision**: Tail the active session by tracking a **byte offset** and reading only appended
   bytes on change (Node `fs`), buffering any incomplete trailing line. Watch the selected
   **project directory** with `chokidar` to detect newly-created session files (FR-020).
@@ -91,6 +97,7 @@ captures the verified shape.
   across macOS) — partially rejected.
 
 ### D7 — JSONL parsing + partial-line tolerance
+
 - **Decision**: Split incoming bytes on newlines, `JSON.parse` each complete line, and **hold
   any trailing partial line in a buffer** until its newline arrives; a line that fails to parse
   is skipped (and counted) rather than throwing.
@@ -100,6 +107,7 @@ captures the verified shape.
   the partial-line semantics explicit and testable).
 
 ### D8 — Settings persistence: electron-store
+
 - **Decision**: `electron-store` persisting JSON in `userData` for log root, default
   live-follow, theme, and font size.
 - **Rationale**: Idiomatic Electron persistence with schema + defaults + atomic writes;
@@ -109,6 +117,7 @@ captures the verified shape.
   rejected.
 
 ### D9 — Renderer state management: Zustand
+
 - **Decision**: Zustand stores for session content/expansion, project+session selection +
   follow mode, and mirrored settings.
 - **Rationale**: Minimal boilerplate, fast selective re-renders (important when applying tail
@@ -117,6 +126,7 @@ captures the verified shape.
   churn on large lists) — rejected.
 
 ### D10 — Testing: Vitest + Playwright-for-Electron
+
 - **Decision**: Vitest for pure-logic unit tests (parser, partial-line, classify, agentId
   join, summary aggregation); Playwright-for-Electron for integration/E2E (open session, expand
   accordions, live-follow append visible, settings persist across restart).
@@ -127,6 +137,7 @@ captures the verified shape.
   rejected.
 
 ### D11 — Agent-run reconstruction via agentId
+
 - **Decision**: Join the main-log `Agent` tool_use (and its tool_result) to
   `subagents/agent-<agentId>.jsonl` using `agentId`; render the transcript lazily on expand;
   show a clear "transcript unavailable" state when the file is absent.
@@ -135,6 +146,7 @@ captures the verified shape.
 - **Alternatives considered**: matching by timestamp/description (ambiguous, lossy) — rejected.
 
 ### D12 — Packaging: electron-builder, unsigned, single-arch
+
 - **Decision**: `electron-builder` producing an unsigned macOS `.app`/`.dmg`, single
   architecture.
 - **Rationale**: Matches the v1 scope — code-signing/notarization and universal binaries are
@@ -144,20 +156,20 @@ captures the verified shape.
 
 ## Resolved unknowns summary
 
-| Topic | Resolution |
-|-------|-----------|
-| App shell | Electron (D1) |
-| UI + language | React + TypeScript (D2) |
-| Build tooling | electron-vite (D3) |
-| Process split / data flow | Parse-in-main + IPC deltas, ADR 0001 (D4) |
-| Virtualization library | @tanstack/react-virtual (D5) |
-| Live tail + new-file watch | Byte-offset append reads + chokidar (D6) |
-| Partial-line tolerance | Buffer trailing line; skip+count bad lines (D7) |
-| Settings persistence | electron-store in userData (D8) |
-| Renderer state | Zustand (D9) |
-| Testing | Vitest + Playwright-for-Electron (D10) |
-| Agent-run join | agentId 1:1, lazy transcript load (D11) |
-| Packaging | electron-builder, unsigned, single-arch (D12) |
+| Topic                      | Resolution                                      |
+| -------------------------- | ----------------------------------------------- |
+| App shell                  | Electron (D1)                                   |
+| UI + language              | React + TypeScript (D2)                         |
+| Build tooling              | electron-vite (D3)                              |
+| Process split / data flow  | Parse-in-main + IPC deltas, ADR 0001 (D4)       |
+| Virtualization library     | @tanstack/react-virtual (D5)                    |
+| Live tail + new-file watch | Byte-offset append reads + chokidar (D6)        |
+| Partial-line tolerance     | Buffer trailing line; skip+count bad lines (D7) |
+| Settings persistence       | electron-store in userData (D8)                 |
+| Renderer state             | Zustand (D9)                                    |
+| Testing                    | Vitest + Playwright-for-Electron (D10)          |
+| Agent-run join             | agentId 1:1, lazy transcript load (D11)         |
+| Packaging                  | electron-builder, unsigned, single-arch (D12)   |
 
 All `NEEDS CLARIFICATION` resolved → proceed to Phase 1.
 

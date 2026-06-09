@@ -51,8 +51,8 @@ export function LeftMenu(props: Props): JSX.Element {
             {projects.length ? 'Select a project…' : 'No projects found'}
           </option>
           {projects.map((p) => (
-            <option key={p.id} value={p.id} title={p.id}>
-              {p.decodedPath} ({p.sessionCount})
+            <option key={p.id} value={p.id} title={p.cwd ?? p.decodedPath}>
+              {p.folderName} ({p.sessionCount})
             </option>
           ))}
         </select>
@@ -88,7 +88,11 @@ export function LeftMenu(props: Props): JSX.Element {
                 title={s.id}
               >
                 <span className="lm-session-id">{s.title ?? s.id}</span>
-                {active && <span className="lm-active-dot" title="Active session">●</span>}
+                {active && (
+                  <span className="lm-active-dot" title="Active session">
+                    ●
+                  </span>
+                )}
               </button>
             </li>
           );

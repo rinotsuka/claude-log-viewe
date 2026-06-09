@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseJsonl } from '../../electron/log/parser';
-import { buildTimeline, classifyFirings, itemId, listInjectionItems } from '../../electron/log/classify';
+import {
+  buildTimeline,
+  classifyFirings,
+  itemId,
+  listInjectionItems,
+} from '../../electron/log/classify';
 import { RICH_SESSION } from '../fixtures/paths';
 
 const entries = parseJsonl(readFileSync(RICH_SESSION, 'utf8')).entries;
@@ -10,7 +15,11 @@ const byKind = (k: string) => classifyFirings(entries).filter((f) => f.kind === 
 describe('classifyFirings (Entry/Injection → Firing kind)', () => {
   it('counts skill firings per attribution turn', () => {
     const skills = byKind('skill');
-    expect(skills.map((f) => f.label)).toEqual(['grill-with-docs', 'grill-with-docs', 'code-review']);
+    expect(skills.map((f) => f.label)).toEqual([
+      'grill-with-docs',
+      'grill-with-docs',
+      'code-review',
+    ]);
   });
 
   it('classifies Agent tool_use as agent, plain tools as tool', () => {
@@ -49,8 +58,13 @@ describe('buildTimeline (accordion units)', () => {
 
   it('expands list-type injections to one child row per listed item (FR-014)', () => {
     const skillListing = items.find((i) => i.id === itemId.injection('inj-skills'))!;
-    expect(skillListing.children?.map((c) => c.headline)).toEqual(['grill-with-docs', 'code-review']);
-    expect(listInjectionItems({ type: 'skill_listing', names: ['a', 'b'], skillCount: 2 })).toEqual(['a', 'b']);
+    expect(skillListing.children?.map((c) => c.headline)).toEqual([
+      'grill-with-docs',
+      'code-review',
+    ]);
+    expect(listInjectionItems({ type: 'skill_listing', names: ['a', 'b'], skillCount: 2 })).toEqual(
+      ['a', 'b'],
+    );
   });
 
   it('marks agent transcripts and spilled tool results as lazy (FR-025)', () => {

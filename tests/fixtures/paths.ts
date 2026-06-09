@@ -11,6 +11,12 @@ export const ALPHA2_ID = '-Users-alice-product-alpha-2';
 export const BETA_ID = '-Users-alice-product-beta';
 export const EMPTY_ID = '-Users-alice-product-empty';
 
+// 002 folder-name fixtures.
+export const CLV_ID = '-Users-alice-product-claude-log-viewer';
+export const WIDGET_A_ID = '-Users-alice-product-widget';
+export const WIDGET_B_ID = '-Users-alice-work-widget';
+export const NOCWD_ID = '-Users-alice-product-nocwd';
+
 export const ALPHA_DIR = join(FIXTURE_ROOT, ALPHA_ID);
 
 export const RICH_SESSION = join(ALPHA_DIR, 'rich-session.jsonl');
