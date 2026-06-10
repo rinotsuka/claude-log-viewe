@@ -20,6 +20,7 @@ const api: ClaudeLogViewerAPI = {
   listProjects: () => ipcRenderer.invoke(IPC.projectsList, {}),
   listSessions: (req) => ipcRenderer.invoke(IPC.sessionsList, req),
   openSession: (req) => ipcRenderer.invoke(IPC.sessionOpen, req),
+  listSessionPrompts: (req) => ipcRenderer.invoke(IPC.sessionPrompts, req),
   closeSession: (req) => ipcRenderer.invoke(IPC.sessionClose, req),
   loadAgentRun: (req) => ipcRenderer.invoke(IPC.agentRunLoad, req),
   loadToolResult: (req) => ipcRenderer.invoke(IPC.toolResultLoad, req),

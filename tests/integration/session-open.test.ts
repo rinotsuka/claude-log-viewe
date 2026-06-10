@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildSessionSnapshot, parseFullLog } from '../../electron/log/openSession';
 import { readFileSync } from 'node:fs';
-import { PLAIN_SESSION, RICH_SESSION, TRUNCATED_SESSION } from '../fixtures/paths';
+import { MULTI_SESSION, PLAIN_SESSION, RICH_SESSION, TRUNCATED_SESSION } from '../fixtures/paths';
 
 describe('session:open snapshot', () => {
   it('returns a Summary whose counts match the underlying log', () => {
@@ -37,5 +37,31 @@ describe('session:open snapshot', () => {
     const r = parseFullLog('{"uuid":"a","type":"user"}\n{"uuid":"b","type":"assistant"}');
     expect(r.entries.map((e) => e.uuid)).toEqual(['a', 'b']);
     expect(r.skippedLines).toBe(0);
+  });
+
+  // --- 003: prompt list + per-item promptUuid (FR-004/005/013) ----------------
+  it('returns the prompt list and tags every item with its roundtrip promptUuid', () => {
+    const { items, prompts, summary } = buildSessionSnapshot(MULTI_SESSION);
+    expect(prompts.map((p) => p.uuid)).toEqual(['preamble', 'm-pa', 'm-pb', 'm-pc']);
+
+    expect(items.every((i) => typeof i.promptUuid === 'string')).toBe(true);
+    expect(items.find((i) => i.id === 'turn:m-pa')?.promptUuid).toBe('m-pa');
+    expect(items.find((i) => i.id === 'tool:m-tu-bash')?.promptUuid).toBe('m-pa');
+    expect(items.find((i) => i.id === 'turn:m-b1')?.promptUuid).toBe('m-pb');
+    expect(items.find((i) => i.id === 'turn:m-c1')?.promptUuid).toBe('m-pc');
+
+    // The four init injections precede the first real prompt → "preamble".
+    const preamble = items.filter((i) => i.promptUuid === 'preamble');
+    expect(preamble).toHaveLength(4);
+    expect(preamble.every((i) => i.firingKind === 'instruction')).toBe(true);
+
+    // firstItemId still points at the leaf (jump-to behavior unchanged, FR-013).
+    expect(summary.skills.find((s) => s.name === 'code-review')?.firstItemId).toBe('turn:m-a1');
+  });
+
+  it('tags a single-prompt session entirely under that prompt (no preamble)', () => {
+    const { items, prompts } = buildSessionSnapshot(RICH_SESSION);
+    expect(prompts.filter((p) => !p.isPreamble).map((p) => p.uuid)).toEqual(['u1']);
+    expect(items.every((i) => i.promptUuid === 'u1')).toBe(true); // u1 is the first entry
   });
 });

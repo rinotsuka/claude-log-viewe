@@ -145,7 +145,7 @@ pre,
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 6px 8px;
+  padding: 8px 10px;
   background: none;
   border: none;
   border-radius: 4px;
@@ -170,6 +170,90 @@ pre,
   color: var(--agent);
   font-size: 0.7em;
 }
+
+/* ---- 003 side-menu accordion: uuid → prompt children ---- */
+.lm-bulk {
+  display: flex;
+  gap: 12px;
+  padding-top: 0;
+  padding-bottom: 6px;
+}
+.lm-session-node {
+  margin-bottom: 1px;
+}
+.lm-session-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.lm-session-row .lm-session {
+  flex: 1;
+  min-width: 0;
+}
+.lm-disclosure {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 0.7em;
+  line-height: 1;
+  padding: 8px 4px;
+  width: 22px;
+  flex: none;
+}
+.lm-disclosure:hover {
+  color: var(--text);
+}
+.lm-prompts {
+  list-style: none;
+  margin: 0 0 2px 0;
+  padding: 0 0 0 20px;
+}
+.lm-prompt {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 7px 10px;
+  background: none;
+  border: none;
+  border-left: 2px solid var(--border);
+  border-radius: 0 4px 4px 0;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+.lm-prompt:hover {
+  background: var(--bg-sunken);
+}
+.lm-prompt.is-selected {
+  background: var(--accent);
+  color: #fff;
+  border-left-color: var(--accent);
+}
+.lm-prompt.is-preamble {
+  font-style: italic;
+}
+.lm-prompt-summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  font-size: 0.8em;
+}
+.lm-prompt-firings {
+  font-size: 0.68em;
+  color: var(--text-dim);
+}
+.lm-prompt.is-selected .lm-prompt-firings {
+  color: rgba(255, 255, 255, 0.85);
+}
+.lm-prompt-empty {
+  padding: 4px 8px 4px 10px;
+  font-size: 0.78em;
+}
+
 .lm-settings {
   border-bottom: none;
   border-top: 1px solid var(--border);
@@ -291,7 +375,7 @@ pre,
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 8px;
+  padding: 8px 10px;
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-radius: 5px;

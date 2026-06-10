@@ -8,12 +8,13 @@ import { create } from 'zustand';
 import type {
   FiringKind,
   OpenSessionResult,
+  PromptNavItem,
   SessionDelta,
   SessionSummary,
   SummaryPatch,
   TimelineItem,
 } from '@shared/types';
-import { loadAgentRun, loadToolResult } from '../ipc/client';
+import { listSessionPrompts, loadAgentRun, loadToolResult } from '../ipc/client';
 import { searchItems, type SearchMatch } from '../search/search';
 import { useSelectionStore } from './selectionStore';
 
@@ -94,6 +95,12 @@ interface SessionState {
   lazy: Record<string, LazyState>;
   loading: boolean;
 
+  // 003 side-menu accordion: per-session real-prompt lists (lazily fetched on expand) and
+  // their expand/collapse state. Scoped to the navigation tree, so it survives session
+  // opens + reset() (unlike the Timeline fields above).
+  promptsBySession: Record<string, PromptNavItem[]>;
+  expandedSessions: Record<string, boolean>;
+
   // Filter + search state (FR-022, FR-023, FR-024).
   categoryFilters: Record<FiringKind, boolean>;
   hideSuccessfulHooks: boolean;
@@ -104,6 +111,10 @@ interface SessionState {
   setLoading: (loading: boolean) => void;
   setSnapshot: (result: OpenSessionResult) => void;
   applyDelta: (delta: SessionDelta) => void;
+  // 003 side-menu accordion actions.
+  toggleSessionExpanded: (projectId: string, sessionId: string) => Promise<void>;
+  expandAllSessions: (projectId: string, sessionIds: string[]) => Promise<void>;
+  collapseAllSessions: () => void;
   toggleExpand: (id: string) => void;
   setExpanded: (id: string, expanded: boolean) => void;
   setAllExpanded: (expanded: boolean) => void;
@@ -116,6 +127,22 @@ interface SessionState {
   reset: () => void;
 }
 
+type SetState = (partial: (s: SessionState) => Partial<SessionState>) => void;
+
+/** Fetch + cache a session's prompt list; an unavailable session caches `[]` (FR-012). */
+async function fetchSessionPrompts(
+  set: SetState,
+  projectId: string,
+  sessionId: string,
+): Promise<void> {
+  try {
+    const { prompts } = await listSessionPrompts(projectId, sessionId);
+    set((s) => ({ promptsBySession: { ...s.promptsBySession, [sessionId]: prompts } }));
+  } catch {
+    set((s) => ({ promptsBySession: { ...s.promptsBySession, [sessionId]: [] } }));
+  }
+}
+
 export const useSessionStore = create<SessionState>((set, get) => ({
   items: [],
   summary: null,
@@ -124,6 +151,9 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   expanded: {},
   lazy: {},
   loading: false,
+
+  promptsBySession: {},
+  expandedSessions: {},
 
   categoryFilters: { ...ALL_VISIBLE },
   hideSuccessfulHooks: true,
@@ -134,31 +164,75 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   setLoading: (loading) => set({ loading }),
 
   setSnapshot: (result) =>
-    set((s) => ({
-      items: result.items,
-      summary: result.summary,
-      endOffset: result.endOffset,
-      skippedLines: result.skippedLines,
-      expanded: {},
-      lazy: {},
-      loading: false,
-      // Keep filters across sessions; recompute matches against the new items.
-      matches: s.searchQuery ? searchItems(result.items, s.searchQuery) : [],
-      matchIndex: 0,
-    })),
+    set((s) => {
+      // Cache the opened session's prompt list so the side-menu children match the Timeline.
+      const sid = useSelectionStore.getState().selectedSessionId;
+      const promptsBySession = sid
+        ? { ...s.promptsBySession, [sid]: result.prompts }
+        : s.promptsBySession;
+      return {
+        items: result.items,
+        summary: result.summary,
+        endOffset: result.endOffset,
+        skippedLines: result.skippedLines,
+        promptsBySession,
+        expanded: {},
+        lazy: {},
+        loading: false,
+        // Keep filters across sessions; recompute matches against the new items.
+        matches: s.searchQuery ? searchItems(result.items, s.searchQuery) : [],
+        matchIndex: 0,
+      };
+    }),
 
   // Append a tail delta's new Items and patch Summary counts without re-parsing (FR-018).
+  // New real prompts (003 D9) are appended to the session's cached list when it's expanded.
   applyDelta: (delta) =>
     set((s) => {
       const items = [...s.items, ...delta.items];
+      let promptsBySession = s.promptsBySession;
+      const cached = s.promptsBySession[delta.sessionId];
+      if (delta.newPrompts?.length && cached) {
+        const known = new Set(cached.map((p) => p.uuid));
+        const added = delta.newPrompts.filter((p) => !known.has(p.uuid));
+        if (added.length) {
+          promptsBySession = { ...s.promptsBySession, [delta.sessionId]: [...cached, ...added] };
+        }
+      }
       return {
         items,
         endOffset: delta.endOffset,
         skippedLines: s.skippedLines + delta.skippedLines,
         summary: s.summary ? patchSummary(s.summary, delta.summaryPatch) : s.summary,
+        promptsBySession,
         matches: s.searchQuery ? searchItems(items, s.searchQuery) : s.matches,
       };
     }),
+
+  // Toggle a side-menu session accordion, lazily fetching its prompts on first expand (D8).
+  toggleSessionExpanded: async (projectId, sessionId) => {
+    const willExpand = !get().expandedSessions[sessionId];
+    set((s) => ({ expandedSessions: { ...s.expandedSessions, [sessionId]: willExpand } }));
+    if (willExpand && !get().promptsBySession[sessionId]) {
+      await fetchSessionPrompts(set, projectId, sessionId);
+    }
+  },
+
+  // Expand every session accordion at once, fetching any not-yet-cached prompt lists (FR-009).
+  expandAllSessions: async (projectId, sessionIds) => {
+    set((s) => {
+      const expandedSessions = { ...s.expandedSessions };
+      for (const id of sessionIds) expandedSessions[id] = true;
+      return { expandedSessions };
+    });
+    await Promise.all(
+      sessionIds
+        .filter((id) => !get().promptsBySession[id])
+        .map((id) => fetchSessionPrompts(set, projectId, id)),
+    );
+  },
+
+  collapseAllSessions: () => set({ expandedSessions: {} }),
 
   toggleExpand: (id) => set((s) => ({ expanded: { ...s.expanded, [id]: !s.expanded[id] } })),
 

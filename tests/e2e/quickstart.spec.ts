@@ -22,6 +22,8 @@ const ALPHA_ID = '-Users-alice-product-alpha';
 const CLV_ID = '-Users-alice-product-claude-log-viewer';
 const WIDGET_A_ID = '-Users-alice-product-widget';
 const WIDGET_B_ID = '-Users-alice-work-widget';
+// 003 prompt-grouping fixture (preamble + real prompts A/B/C).
+const MULTI_ID = '-Users-alice-product-multi';
 
 let app: ElectronApplication;
 let win: Page;
@@ -117,6 +119,70 @@ test('V1–V6 end-to-end', async () => {
   // Category filter: hide tools → the Bash tool row disappears from the timeline.
   await win.locator('.fb-toggle-tool input').uncheck();
   await expect(win.locator('.timeline-scroll')).not.toContainText('Bash');
+});
+
+// --- 003 US1/US2/US3: side-menu uuid → prompt accordion + Timeline scoping -----
+test('S1–S7: prompt accordion, scope switching, collapse-all, live append, fallback', async () => {
+  await win.selectOption('#project-select', MULTI_ID);
+
+  const node = win.locator('.lm-session-node', { hasText: 'multi-prompt-session' });
+  await expect(node).toBeVisible();
+  // S1: default collapsed — no prompt children are shown until expanded (FR-003).
+  await expect(node.locator('.lm-prompts')).toHaveCount(0);
+
+  // Open this specific session (deterministic regardless of which is "active").
+  await node.locator('.lm-session').click();
+  await expect(win.locator('.summary')).toBeVisible();
+
+  // S1: expand the session → real prompts A/B/C (+ a preamble) appear as children.
+  await node.locator('.lm-disclosure').click();
+  await expect(node.locator('.lm-prompt')).toContainText(['Refactor the login flow']);
+  // S3: 3 real prompts + 1 preamble child; synthetic tool_result users never appear.
+  await expect(node.locator('.lm-prompt')).toHaveCount(4);
+  await expect(node.locator('.lm-prompt.is-preamble')).toHaveCount(1);
+  await expect(node.locator('.lm-prompt', { hasText: 'Image input' })).toHaveCount(1);
+
+  // S2: whole-session (uuid) view shows every roundtrip's content.
+  await expect(win.locator('.timeline-scroll')).toContainText('Refactor complete for A');
+  await expect(win.locator('.timeline-scroll')).toContainText('returns the stored session');
+
+  // S2: select prompt A → Timeline is scoped to A's roundtrip; B/C content disappears.
+  await node.locator('.lm-prompt', { hasText: 'Refactor the login flow' }).click();
+  await expect(win.locator('.timeline-scroll')).toContainText('Refactor complete for A');
+  await expect(win.locator('.timeline-scroll')).not.toContainText('returns the stored session');
+  await expect(win.locator('.timeline-scroll')).not.toContainText('screenshot shows the login');
+
+  // S2: re-select the uuid heading → integrated view returns (all roundtrips visible).
+  await node.locator('.lm-session').click();
+  await expect(win.locator('.timeline-scroll')).toContainText('returns the stored session');
+
+  // S6: live-append a brand-new real prompt + answer → a new prompt child appears.
+  appendFileSync(
+    join(logRoot, MULTI_ID, 'multi-prompt-session.jsonl'),
+    JSON.stringify({
+      uuid: 'm-pd',
+      parentUuid: 'm-c1',
+      type: 'user',
+      timestamp: '2026-06-08T12:05:00.000Z',
+      message: { role: 'user', content: [{ type: 'text', text: 'One more thing to check.' }] },
+    }) + '\n',
+  );
+  await expect(node.locator('.lm-prompt', { hasText: 'One more thing to check' })).toBeVisible({
+    timeout: 10_000,
+  });
+
+  // S4: collapse all → the accordion shows uuid/title headings only.
+  await win.locator('.lm-bulk .lm-link', { hasText: 'Collapse all' }).click();
+  await expect(win.locator('.lm-prompt')).toHaveCount(0);
+
+  // S7: a session with no real prompt is stable — opens without crashing, and its accordion
+  // expands to the preamble child only (FR-011/FR-012/SC-005).
+  const blank = win.locator('.lm-session-node', { hasText: 'blank-session' });
+  await blank.locator('.lm-session').click();
+  await expect(win.locator('.summary')).toBeVisible();
+  await blank.locator('.lm-disclosure').click();
+  await expect(blank.locator('.lm-prompt')).toHaveCount(1);
+  await expect(blank.locator('.lm-prompt.is-preamble')).toHaveCount(1);
 });
 
 // --- 002 US1/US2: the selector labels projects by true folder name ------------

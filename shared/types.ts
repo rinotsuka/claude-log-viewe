@@ -185,7 +185,11 @@ export interface SessionMeta {
   companionDir: string | null;
   sizeBytes: number;
   mtimeMs: number;
-  /** Derived from an `ai-title` entry if present. */
+  /**
+   * Side-menu accordion heading: the session's first real user prompt (003), derived from a
+   * bounded prefix read at listing time. Null when no real prompt is found in that prefix —
+   * the heading then falls back to the uuid.
+   */
   title: string | null;
 }
 
@@ -277,6 +281,44 @@ export interface TimelineItem {
   status?: HookStatus;
   /** Lower-cased text used by full-text search (FR-024); main-log text only. */
   searchText?: string;
+  /**
+   * The originating real-user-prompt uuid of the roundtrip this item belongs to (003,
+   * research D5). Items before the first real prompt (the preamble) carry the sentinel
+   * `"preamble"`. Optional + backward-compatible: the renderer scopes the Timeline by
+   * keeping only items whose `promptUuid` matches the selected prompt (null selection =
+   * no filter = whole session). Main always populates it; older payloads simply lack it.
+   */
+  promptUuid?: string;
+}
+
+/** Sentinel `promptUuid` for items that precede the first real user prompt (research D10). */
+export const PREAMBLE_PROMPT_UUID = 'preamble';
+
+/** Per-kind firing counts for a prompt/section heading ("what ran", research D6). */
+export interface FiringCounts {
+  skill: number;
+  agent: number;
+  tool: number;
+  instruction: number;
+  hook: number;
+}
+
+/**
+ * One side-menu prompt child = the originating prompt of a single roundtrip (003,
+ * research D5). The session accordion lists these in chronological order; selecting one
+ * scopes the Timeline to its roundtrip (`selectedPromptUuid = uuid`).
+ */
+export interface PromptNavItem {
+  /** The originating prompt Entry uuid — the Timeline scope key (= TimelineItem.promptUuid). */
+  uuid: string;
+  /** Child-heading summary (leading prompt text; image-only/slash get a kind label). */
+  summary: string;
+  /** Chronological position within the session (0-based). */
+  order: number;
+  /** Optional: per-kind firing counts of the roundtrip ("what ran", research D6). */
+  firingSummary?: FiringCounts;
+  /** True for the special preamble child (the init injections before any real prompt, D10). */
+  isPreamble?: boolean;
 }
 
 /** One subagent invocation, joined via agentId (data-model.md §B, D11). */
@@ -329,6 +371,12 @@ export interface LogRootError {
 export interface OpenSessionResult {
   summary: SessionSummary;
   items: TimelineItem[];
+  /**
+   * The session's real-user prompts in chronological order (003, contracts). Mirrors what
+   * `session:prompts` returns; lets the side menu reuse the open session's prompt list for
+   * the selected session's children. Each `items` element carries a matching `promptUuid`.
+   */
+  prompts: PromptNavItem[];
   /** Byte offset of parsed EOF — the tail starting point. */
   endOffset: number;
   /** Count of unparseable lines (FR-027). */
@@ -345,6 +393,12 @@ export interface SessionDelta {
   sessionId: string;
   items: TimelineItem[];
   summaryPatch: SummaryPatch;
+  /**
+   * Real user prompts that first appeared in this tail delta (003, research D9). The
+   * renderer appends them to the session's cached prompt list when the session is expanded.
+   * New `items` already carry their `promptUuid`.
+   */
+  newPrompts?: PromptNavItem[];
   endOffset: number;
   skippedLines: number;
 }
@@ -373,6 +427,11 @@ export interface ClaudeLogViewerAPI {
     sessionId: string;
     follow: boolean;
   }): Promise<OpenSessionResult>;
+  /** Lazily list a session's real prompts for the side-menu accordion (003, contracts). */
+  listSessionPrompts(req: {
+    projectId: string;
+    sessionId: string;
+  }): Promise<{ prompts: PromptNavItem[] }>;
   closeSession(req: { sessionId: string }): Promise<{ ok: true }>;
   loadAgentRun(req: { sessionId: string; agentId: string }): Promise<AgentRunResult>;
   loadToolResult(req: { sessionId: string; toolUseId: string }): Promise<ToolResultResult>;
@@ -394,6 +453,7 @@ export const IPC = {
   projectsList: 'projects:list',
   sessionsList: 'sessions:list',
   sessionOpen: 'session:open',
+  sessionPrompts: 'session:prompts',
   sessionClose: 'session:close',
   agentRunLoad: 'agentRun:load',
   toolResultLoad: 'toolResult:load',

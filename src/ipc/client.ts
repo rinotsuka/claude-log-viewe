@@ -11,6 +11,7 @@ import type {
   NewFile,
   OpenSessionResult,
   Project,
+  PromptNavItem,
   SessionDelta,
   SessionMeta,
   SetLogRootResult,
@@ -39,6 +40,10 @@ export const openSession = (
   sessionId: string,
   follow: boolean,
 ): Promise<OpenSessionResult> => api().openSession({ projectId, sessionId, follow });
+export const listSessionPrompts = (
+  projectId: string,
+  sessionId: string,
+): Promise<{ prompts: PromptNavItem[] }> => api().listSessionPrompts({ projectId, sessionId });
 export const closeSession = (sessionId: string): Promise<{ ok: true }> =>
   api().closeSession({ sessionId });
 export const loadAgentRun = (sessionId: string, agentId: string): Promise<AgentRunResult> =>

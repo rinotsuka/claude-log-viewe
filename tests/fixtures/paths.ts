@@ -23,3 +23,9 @@ export const RICH_SESSION = join(ALPHA_DIR, 'rich-session.jsonl');
 export const TRUNCATED_SESSION = join(ALPHA_DIR, 'truncated-session.jsonl');
 export const PLAIN_SESSION = join(ALPHA_DIR, 'plain-session.jsonl');
 export const RICH_COMPANION = join(ALPHA_DIR, 'rich-session');
+
+// 003 prompt-grouping fixtures: a session with a preamble + real prompts A/B/C.
+export const MULTI_ID = '-Users-alice-product-multi';
+export const MULTI_DIR = join(FIXTURE_ROOT, MULTI_ID);
+export const MULTI_SESSION = join(MULTI_DIR, 'multi-prompt-session.jsonl');
+export const MULTI_COMPANION = join(MULTI_DIR, 'multi-prompt-session');

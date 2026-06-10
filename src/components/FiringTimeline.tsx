@@ -31,6 +31,12 @@ interface Props {
   items: TimelineItem[];
   expanded: Record<string, boolean>;
   filter: TimelineFilter;
+  /**
+   * Prompt-scope key (003, research D7). `null`/`undefined` = whole session (no scoping).
+   * When set, only items whose `promptUuid` matches that roundtrip render — children inherit
+   * their parent's `promptUuid`, so top-level scoping carries through.
+   */
+  scopePromptUuid?: string | null;
   highlightItemId?: string;
   onToggle: (id: string) => void;
   onExpand: (id: string) => void;
@@ -41,8 +47,13 @@ interface FlatRow {
   depth: number;
 }
 
-/** Category filtering (FR-022) + default successful-hook hiding (FR-023). */
-function isVisible(item: TimelineItem, filter: TimelineFilter): boolean {
+/** Category filtering (FR-022) + successful-hook hiding (FR-023) + prompt scoping (003 D7). */
+function isVisible(
+  item: TimelineItem,
+  filter: TimelineFilter,
+  scopePromptUuid?: string | null,
+): boolean {
+  if (scopePromptUuid != null && item.promptUuid !== scopePromptUuid) return false;
   if (!filter.categories[item.firingKind]) return false;
   if (filter.hideSuccessfulHooks && item.firingKind === 'hook' && item.status === 'success') {
     return false;
@@ -54,14 +65,15 @@ function flatten(
   items: TimelineItem[],
   expanded: Record<string, boolean>,
   filter: TimelineFilter,
+  scopePromptUuid?: string | null,
   depth = 0,
   out: FlatRow[] = [],
 ): FlatRow[] {
   for (const item of items) {
-    if (!isVisible(item, filter)) continue;
+    if (!isVisible(item, filter, scopePromptUuid)) continue;
     out.push({ item, depth });
     if (expanded[item.id] && item.children?.length) {
-      flatten(item.children, expanded, filter, depth + 1, out);
+      flatten(item.children, expanded, filter, scopePromptUuid, depth + 1, out);
     }
   }
   return out;
@@ -80,13 +92,16 @@ function indexParents(
 }
 
 export const FiringTimeline = forwardRef<TimelineHandle, Props>(function FiringTimeline(
-  { items, expanded, filter, highlightItemId, onToggle, onExpand },
+  { items, expanded, filter, scopePromptUuid, highlightItemId, onToggle, onExpand },
   ref,
 ) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [pendingScrollId, setPendingScrollId] = useState<string | null>(null);
 
-  const rows = useMemo(() => flatten(items, expanded, filter), [items, expanded, filter]);
+  const rows = useMemo(
+    () => flatten(items, expanded, filter, scopePromptUuid),
+    [items, expanded, filter, scopePromptUuid],
+  );
   const parents = useMemo(() => indexParents(items), [items]);
   const rowIndexById = useMemo(() => {
     const m = new Map<string, number>();

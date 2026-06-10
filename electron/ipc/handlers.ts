@@ -9,14 +9,21 @@
 import { join } from 'node:path';
 import fs from 'node:fs';
 import { ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from 'electron';
-import { IPC, type OpenSessionResult, type SessionSummary, type Settings } from '@shared/types';
+import {
+  IPC,
+  PREAMBLE_PROMPT_UUID,
+  type OpenSessionResult,
+  type SessionSummary,
+  type Settings,
+} from '@shared/types';
 import { getLogRoot, getSettings, setSettings } from '../settings/store';
 import { inspectLogRoot, listProjects, validateLogRootPath } from '../log/logRoot';
 import { isSafeId, listSessions, resolveSessionPath } from '../log/sessions';
-import { buildSessionSnapshot } from '../log/openSession';
+import { buildSessionPrompts, buildSessionSnapshot } from '../log/openSession';
 import { loadAgentRunItems } from '../log/agentRun';
 import { readToolResultSpillover } from '../log/companion';
 import { buildTimeline } from '../log/classify';
+import { assignPromptUuids, extractNewPrompts } from '../log/grouping';
 import { buildSummaryPatch } from '../log/summary';
 import { SessionFollower, type TailEmitter } from '../log/tail';
 
@@ -33,6 +40,10 @@ export interface OpenSessionState {
   companionDir: string | null;
   endOffset: number;
   following: boolean;
+  // 003 live-follow: the roundtrip a tail delta continues, and how many prompts are known
+  // so far (for `promptUuid` tagging + `newPrompts` order continuity across deltas, D9).
+  currentPromptUuid: string;
+  promptCount: number;
 }
 export const openSessions = new Map<string, OpenSessionState>();
 
@@ -47,10 +58,30 @@ const followers = new Map<string, SessionFollower>();
 const tailEmitter: TailEmitter = {
   delta(sessionId, entries, endOffset, skippedLines) {
     const state = openSessions.get(sessionId);
-    const items = buildTimeline(entries, spilloverContext(state?.companionDir ?? null));
+    // Tag new leaves with their roundtrip, continuing the prompt that may have started in
+    // an earlier delta, and surface any newly-appeared real prompts to the side menu (D9).
+    const items = assignPromptUuids(
+      entries,
+      buildTimeline(entries, spilloverContext(state?.companionDir ?? null)),
+      state?.currentPromptUuid ?? PREAMBLE_PROMPT_UUID,
+    );
     const summaryPatch = buildSummaryPatch(entries, items);
-    if (state) state.endOffset = endOffset;
-    send(IPC.sessionDelta, { sessionId, items, summaryPatch, endOffset, skippedLines });
+    const newPrompts = extractNewPrompts(entries, state?.promptCount ?? 0);
+    if (state) {
+      state.endOffset = endOffset;
+      if (newPrompts.length) {
+        state.promptCount += newPrompts.length;
+        state.currentPromptUuid = newPrompts[newPrompts.length - 1].uuid;
+      }
+    }
+    send(IPC.sessionDelta, {
+      sessionId,
+      items,
+      summaryPatch,
+      newPrompts: newPrompts.length ? newPrompts : undefined,
+      endOffset,
+      skippedLines,
+    });
   },
   newFile(projectId, session) {
     send(IPC.sessionNewFile, { projectId, session });
@@ -156,11 +187,11 @@ function registerNavigationHandlers(): void {
     (req: { projectId: string; sessionId: string; follow: boolean }): OpenSessionResult => {
       const dir = projectDirOf(req.projectId);
       if (!dir || !isSafeId(req.sessionId)) {
-        return { summary: emptySummary(), items: [], endOffset: 0, skippedLines: 0 };
+        return { summary: emptySummary(), items: [], prompts: [], endOffset: 0, skippedLines: 0 };
       }
       const mainLogPath = resolveSessionPath(dir, req.sessionId);
       if (!mainLogPath) {
-        return { summary: emptySummary(), items: [], endOffset: 0, skippedLines: 0 };
+        return { summary: emptySummary(), items: [], prompts: [], endOffset: 0, skippedLines: 0 };
       }
       const companionDir = companionDirOf(dir, req.sessionId);
       const snapshot = buildSessionSnapshot(mainLogPath, spilloverContext(companionDir));
@@ -173,6 +204,12 @@ function registerNavigationHandlers(): void {
         companionDir,
         endOffset: snapshot.endOffset,
         following: req.follow,
+        // Seed the live-follow roundtrip from the snapshot's last prompt (D9). The preamble
+        // sentinel doubles as "no real prompt yet", since its uuid IS the sentinel.
+        currentPromptUuid: snapshot.prompts.length
+          ? snapshot.prompts[snapshot.prompts.length - 1].uuid
+          : PREAMBLE_PROMPT_UUID,
+        promptCount: snapshot.prompts.length,
       };
       openSessions.set(req.sessionId, state);
       detachFollower(req.sessionId); // drop any stale watcher before (re)attaching
@@ -180,6 +217,15 @@ function registerNavigationHandlers(): void {
       return snapshot;
     },
   );
+
+  // 003: lazily list a session's real prompts for the side-menu accordion (FR-002, D8).
+  handle(IPC.sessionPrompts, (req: { projectId: string; sessionId: string }) => {
+    const dir = projectDirOf(req.projectId);
+    if (!dir || !isSafeId(req.sessionId)) return { prompts: [] };
+    const mainLogPath = resolveSessionPath(dir, req.sessionId);
+    if (!mainLogPath) return { prompts: [] };
+    return { prompts: buildSessionPrompts(mainLogPath) };
+  });
 
   handle(IPC.sessionClose, (req: { sessionId: string }) => {
     detachFollower(req.sessionId);

@@ -24,13 +24,18 @@ const ALPHA = join(ROOT, '-Users-alice-product-alpha');
 const ALPHA2 = join(ROOT, '-Users-alice-product-alpha-2');
 const BETA = join(ROOT, '-Users-alice-product-beta');
 const EMPTY = join(ROOT, '-Users-alice-product-empty');
+// 003 prompt-grouping fixture: a single session holding several *real* user prompts
+// (a preamble of init injections, then prompts A/B/C) so the side-menu accordion +
+// timeline scoping can be exercised end-to-end. Lives in its own project so it never
+// perturbs the alpha session counts/active-session the 001/002 tests pin.
+const MULTI = join(ROOT, '-Users-alice-product-multi');
 // 002 fixtures: a hyphenated cwd folder (SC-001/SC-002), two same-basename projects
 // under different parents (SC-003), and a project whose sessions carry no cwd (SC-004).
 const CLV = join(ROOT, '-Users-alice-product-claude-log-viewer');
 const WIDGET_A = join(ROOT, '-Users-alice-product-widget');
 const WIDGET_B = join(ROOT, '-Users-alice-work-widget');
 const NOCWD = join(ROOT, '-Users-alice-product-nocwd');
-for (const d of [ALPHA, ALPHA2, BETA, EMPTY, CLV, WIDGET_A, WIDGET_B, NOCWD]) mkdirSync(d, { recursive: true });
+for (const d of [ALPHA, ALPHA2, BETA, EMPTY, MULTI, CLV, WIDGET_A, WIDGET_B, NOCWD]) mkdirSync(d, { recursive: true });
 
 const jsonl = (entries) => entries.map((e) => JSON.stringify(e)).join('\n') + '\n';
 const base = {
@@ -149,6 +154,63 @@ writeFileSync(
     { isSidechain: false, userType: 'external', entrypoint: 'cli', sessionId: 'nocwd-session', version: '2.0.0', gitBranch: 'main', uuid: 'n1', parentUuid: null, type: 'user', timestamp: '2026-06-08T03:00:00.000Z', message: { role: 'user', content: [{ type: 'text', text: 'No cwd recorded.' }] } },
   ]),
 );
+
+// ---- Multi-prompt session (003): preamble + real prompts A/B/C ---------------
+// Boundary rules under test (research D3/D4/D10):
+//   • a preamble of init injections precedes the first real prompt (promptUuid "preamble");
+//   • prompt A is plain text and drives a skill + an agent + a tool call, with a
+//     tool_result-only `user` mid-roundtrip (synthetic — NOT a boundary);
+//   • prompt B is image-only (no text block, hence no leaf) yet IS a real boundary;
+//   • prompt C is a firing-less pure Q&A.
+const mbase = { ...base, cwd: '/Users/alice/product/multi', sessionId: 'multi-prompt-session' };
+const multiEntries = [
+  // — Preamble: harness init injections before any real user prompt —
+  { ...mbase, uuid: 'm-inj-skills', parentUuid: null, type: 'attachment', timestamp: '2026-06-08T12:00:00.000Z', attachment: { type: 'skill_listing', isInitial: true, skillCount: 2, names: ['code-review', 'grill-with-docs'], content: 'Available skills' } },
+  { ...mbase, uuid: 'm-inj-agents', parentUuid: 'm-inj-skills', type: 'attachment', timestamp: '2026-06-08T12:00:00.500Z', attachment: { type: 'agent_listing_delta', isInitial: true, addedTypes: ['Explore', 'Plan'], content: 'Agents available' } },
+  { ...mbase, uuid: 'm-inj-mcp', parentUuid: 'm-inj-agents', type: 'attachment', timestamp: '2026-06-08T12:00:01.000Z', attachment: { type: 'mcp_instructions_delta', isInitial: true, addedNames: ['supabase'], content: 'MCP instructions' } },
+  { ...mbase, uuid: 'm-inj-mem', parentUuid: 'm-inj-mcp', type: 'attachment', timestamp: '2026-06-08T12:00:01.500Z', attachment: { type: 'nested_memory', path: '/Users/alice/product/multi/CLAUDE.md', displayPath: 'CLAUDE.md', content: 'Project rules.' } },
+  // — Prompt A (real, text): skill + agent + tool, with a synthetic tool_result user —
+  { ...mbase, uuid: 'm-pa', parentUuid: 'm-inj-mem', type: 'user', timestamp: '2026-06-08T12:00:02.000Z', message: { role: 'user', content: [{ type: 'text', text: 'Refactor the login flow.' }] } },
+  { ...mbase, uuid: 'm-a1', parentUuid: 'm-pa', type: 'assistant', attributionSkill: 'code-review', timestamp: '2026-06-08T12:00:03.000Z', message: { role: 'assistant', content: [{ type: 'text', text: 'Reviewing the login flow.' }] } },
+  { ...mbase, uuid: 'm-a2', parentUuid: 'm-a1', type: 'assistant', timestamp: '2026-06-08T12:00:04.000Z', message: { role: 'assistant', content: [{ type: 'tool_use', id: 'm-tu-bash', name: 'Bash', input: { command: 'ls login/' } }] } },
+  { ...mbase, uuid: 'm-pa-tr1', parentUuid: 'm-a2', type: 'user', timestamp: '2026-06-08T12:00:05.000Z', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'm-tu-bash', is_error: false, content: 'login.ts\nflow.ts' }] } },
+  { ...mbase, uuid: 'm-a3', parentUuid: 'm-pa-tr1', type: 'assistant', timestamp: '2026-06-08T12:00:06.000Z', message: { role: 'assistant', content: [{ type: 'tool_use', id: 'm-tu-agent', name: 'Agent', input: { subagent_type: 'Explore', description: 'map login', prompt: 'Map the login flow.' } }] } },
+  { ...mbase, uuid: 'm-pa-tr2', parentUuid: 'm-a3', type: 'user', timestamp: '2026-06-08T12:00:07.000Z', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'm-tu-agent', agentId: 'cccc3333', is_error: false, content: 'Mapped 2 files.' }] } },
+  { ...mbase, uuid: 'm-a4', parentUuid: 'm-pa-tr2', type: 'assistant', timestamp: '2026-06-08T12:00:08.000Z', message: { role: 'assistant', content: [{ type: 'text', text: 'Refactor complete for A.' }] } },
+  // — Prompt B (real, image-only → no leaf) —
+  { ...mbase, uuid: 'm-pb', parentUuid: 'm-a4', type: 'user', timestamp: '2026-06-08T12:00:09.000Z', message: { role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'iVBORw0KGgo=' } }] } },
+  { ...mbase, uuid: 'm-b1', parentUuid: 'm-pb', type: 'assistant', timestamp: '2026-06-08T12:00:10.000Z', message: { role: 'assistant', content: [{ type: 'text', text: 'The screenshot shows the login form.' }] } },
+  // — Prompt C (real, text): firing-less pure Q&A —
+  { ...mbase, uuid: 'm-pc', parentUuid: 'm-b1', type: 'user', timestamp: '2026-06-08T12:00:11.000Z', message: { role: 'user', content: [{ type: 'text', text: 'What does getSession return?' }] } },
+  { ...mbase, uuid: 'm-c1', parentUuid: 'm-pc', type: 'assistant', timestamp: '2026-06-08T12:00:12.000Z', message: { role: 'assistant', content: [{ type: 'text', text: 'It returns the stored session record.' }] } },
+  { ...mbase, uuid: 'm-title', parentUuid: null, type: 'ai-title', timestamp: '2026-06-08T12:00:13.000Z', title: 'Login refactor' },
+];
+writeFileSync(join(MULTI, 'multi-prompt-session.jsonl'), jsonl(multiEntries));
+// Present subagent transcript for the Explore run (agentId cccc3333).
+const multiCompanion = join(MULTI, 'multi-prompt-session');
+mkdirSync(join(multiCompanion, 'subagents'), { recursive: true });
+writeFileSync(
+  join(multiCompanion, 'subagents', 'agent-cccc3333.jsonl'),
+  jsonl([
+    { ...mbase, agentId: 'cccc3333', uuid: 'mc-u1', parentUuid: null, type: 'user', timestamp: '2026-06-08T12:00:06.500Z', isSidechain: true, message: { role: 'user', content: [{ type: 'text', text: 'Map the login flow.' }] } },
+    { ...mbase, agentId: 'cccc3333', uuid: 'mc-s1', parentUuid: 'mc-u1', type: 'assistant', timestamp: '2026-06-08T12:00:06.800Z', isSidechain: true, message: { role: 'assistant', content: [{ type: 'text', text: 'login.ts and flow.ts implement the flow.' }] } },
+  ]),
+);
+
+// A session with NO real user prompt (only a compaction-style assistant turn + a synthetic
+// tool_result user) — the FR-011/FR-012/SC-005 fallback: the uuid heading stays stable, the
+// accordion expands to the preamble child only, and nothing crashes.
+writeFileSync(
+  join(MULTI, 'blank-session.jsonl'),
+  jsonl([
+    { ...mbase, sessionId: 'blank-session', uuid: 'bk-a1', parentUuid: null, type: 'assistant', timestamp: '2026-06-08T11:50:00.000Z', message: { role: 'assistant', content: [{ type: 'text', text: 'Resuming after context compaction.' }] } },
+    { ...mbase, sessionId: 'blank-session', uuid: 'bk-tr', parentUuid: 'bk-a1', type: 'user', timestamp: '2026-06-08T11:50:01.000Z', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'none', content: 'noop' }] } },
+  ]),
+);
+// multi-prompt-session stays the newest (Active) session within the multi project.
+const secs = (iso) => new Date(iso).getTime() / 1000;
+utimesSync(join(MULTI, 'blank-session.jsonl'), secs('2026-06-08T11:55:00.000Z'), secs('2026-06-08T11:55:00.000Z'));
+utimesSync(join(MULTI, 'multi-prompt-session.jsonl'), secs('2026-06-08T12:30:00.000Z'), secs('2026-06-08T12:30:00.000Z'));
 
 // ---- Deterministic mtimes: rich is newest in alpha (the Active session) -------
 const t = (iso) => new Date(iso).getTime() / 1000;

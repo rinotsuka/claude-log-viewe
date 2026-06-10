@@ -5,16 +5,23 @@
 <!-- SPECKIT START -->
 
 For technologies, project structure, shell commands, and other important context,
-read the current implementation plan: specs/002-project-folder-label/plan.md
+read the current implementation plan: specs/003-prompt-grouped-timeline/plan.md
 
-Supporting design artifacts (Spec Kit, feature 002-project-folder-label):
+Supporting design artifacts (Spec Kit, feature 003-prompt-grouped-timeline):
 
-- specs/002-project-folder-label/spec.md — feature specification (what & why)
-- specs/002-project-folder-label/research.md — Phase 0 decisions (cwd as the reliable
-  source for folder names; lightweight first-entry extraction; fallback ladder)
-- specs/002-project-folder-label/data-model.md — Project entity extension (folderName, cwd)
-- specs/002-project-folder-label/contracts/ipc-contract.md — projects:list Project shape delta
-- specs/002-project-folder-label/quickstart.md — folder-name label validation scenarios
+- specs/003-prompt-grouped-timeline/spec.md — feature specification (side-menu session(uuid)
+  → prompt accordion; timeline scoped by selection: uuid = whole session, prompt = one roundtrip)
+- specs/003-prompt-grouped-timeline/research.md — Phase 0 decisions (extract real prompts in
+  main as a pure module; nesting lives in the side menu; timeline scoping via per-item
+  promptUuid client-side filter; lazy per-session prompt fetch; live-follow child add)
+- specs/003-prompt-grouped-timeline/data-model.md — PromptNavItem type + TimelineItem.promptUuid
+- specs/003-prompt-grouped-timeline/contracts/ipc-contract.md — new session:prompts channel;
+  session:open prompts[] + promptUuid; session:delta newPrompts shape delta
+- specs/003-prompt-grouped-timeline/quickstart.md — side-menu accordion + scope validation
+
+Prior feature (Spec Kit, feature 002-project-folder-label):
+
+- specs/002-project-folder-label/plan.md — project selector folder-name label
 
 Foundational architecture (Spec Kit, feature 001-log-viewer):
 

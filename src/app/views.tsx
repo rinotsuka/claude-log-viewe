@@ -34,16 +34,23 @@ export function MainView(): JSX.Element {
 
   const selectedProjectId = useSelectionStore((s) => s.selectedProjectId);
   const selectedSessionId = useSelectionStore((s) => s.selectedSessionId);
+  const selectedPromptUuid = useSelectionStore((s) => s.selectedPromptUuid);
   const selectionMode = useSelectionStore((s) => s.selectionMode);
   const liveFollowEnabled = useSelectionStore((s) => s.liveFollowEnabled);
   const selectProject = useSelectionStore((s) => s.selectProject);
   const selectSession = useSelectionStore((s) => s.selectSession);
+  const selectPrompt = useSelectionStore((s) => s.selectPrompt);
   const followActive = useSelectionStore((s) => s.followActive);
   const setLiveFollowEnabled = useSelectionStore((s) => s.setLiveFollowEnabled);
 
   const setSnapshot = useSessionStore((s) => s.setSnapshot);
   const setLoading = useSessionStore((s) => s.setLoading);
   const resetSession = useSessionStore((s) => s.reset);
+  const promptsBySession = useSessionStore((s) => s.promptsBySession);
+  const expandedSessions = useSessionStore((s) => s.expandedSessions);
+  const toggleSessionExpanded = useSessionStore((s) => s.toggleSessionExpanded);
+  const expandAllSessions = useSessionStore((s) => s.expandAllSessions);
+  const collapseAllSessions = useSessionStore((s) => s.collapseAllSessions);
 
   const refreshProjects = (): void => {
     setLogRootError(null); // clear stale error; an invalid root re-emits logRoot:error
@@ -137,10 +144,25 @@ export function MainView(): JSX.Element {
           sessions={sessions}
           selectedProjectId={selectedProjectId}
           selectedSessionId={selectedSessionId}
+          selectedPromptUuid={selectedPromptUuid}
           activeSessionId={activeSessionId}
           liveFollowEnabled={liveFollowEnabled}
+          promptsBySession={promptsBySession}
+          expandedSessions={expandedSessions}
           onSelectProject={selectProject}
           onSelectSession={(id) => selectSession(id)}
+          onToggleSession={(id) => {
+            if (selectedProjectId) void toggleSessionExpanded(selectedProjectId, id);
+          }}
+          onSelectPrompt={(sessionId, promptUuid) => selectPrompt(sessionId, promptUuid)}
+          onExpandAll={() => {
+            if (selectedProjectId)
+              void expandAllSessions(
+                selectedProjectId,
+                sessions.map((s) => s.id),
+              );
+          }}
+          onCollapseAll={collapseAllSessions}
           onToggleFollow={handleToggleFollow}
           onFollowActive={() => followActive(activeSessionId)}
           onOpenSettings={() => setShowSettings(true)}
@@ -164,6 +186,7 @@ export function MainView(): JSX.Element {
 function SessionView(): JSX.Element {
   const items = useSessionStore((s) => s.items);
   const summary = useSessionStore((s) => s.summary);
+  const selectedPromptUuid = useSelectionStore((s) => s.selectedPromptUuid);
   const skippedLines = useSessionStore((s) => s.skippedLines);
   const expanded = useSessionStore((s) => s.expanded);
   const loading = useSessionStore((s) => s.loading);
@@ -235,6 +258,7 @@ function SessionView(): JSX.Element {
           items={items}
           expanded={expanded}
           filter={filter}
+          scopePromptUuid={selectedPromptUuid}
           highlightItemId={currentMatch?.itemId}
           onToggle={toggleExpand}
           onExpand={(id) => setExpanded(id, true)}

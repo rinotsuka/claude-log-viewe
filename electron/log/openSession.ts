@@ -5,10 +5,11 @@
  * `skippedLines` counting any unparseable/truncated lines (FR-027, SC-008).
  */
 import fs from 'node:fs';
-import type { Entry, OpenSessionResult } from '@shared/types';
+import type { Entry, OpenSessionResult, PromptNavItem } from '@shared/types';
 import { JsonlParser, normalizeEntry } from './parser';
 import { buildTimeline, type BuildContext } from './classify';
 import { buildSummary } from './summary';
+import { assignPromptUuids, extractPrompts } from './grouping';
 
 export interface ParsedLog {
   entries: Entry[];
@@ -46,7 +47,20 @@ export function buildSessionSnapshot(
 ): OpenSessionResult {
   const text = fs.readFileSync(mainLogPath, 'utf8');
   const { entries, endOffset, skippedLines } = parseFullLog(text);
-  const items = buildTimeline(entries, ctx);
+  // Tag each item with its roundtrip's prompt uuid for client-side Timeline scoping (003).
+  const items = assignPromptUuids(entries, buildTimeline(entries, ctx));
   const summary = buildSummary(entries, items);
-  return { summary, items, endOffset, skippedLines };
+  const prompts = extractPrompts(entries);
+  return { summary, items, prompts, endOffset, skippedLines };
+}
+
+/**
+ * The `session:prompts` body (003, contracts): parse one session's main log and return its
+ * real-prompt list only — the side menu lazily fetches this when a session accordion is
+ * expanded, without opening the Timeline (research D8). Never throws on a prompt-less or
+ * truncated session (FR-012).
+ */
+export function buildSessionPrompts(mainLogPath: string): PromptNavItem[] {
+  const text = fs.readFileSync(mainLogPath, 'utf8');
+  return extractPrompts(parseFullLog(text).entries);
 }

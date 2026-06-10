@@ -63,8 +63,9 @@ describe('renderer never reaches the filesystem (security invariants 1, 3; ADR 0
 describe('the IPC client only calls contracted channels (security invariant 2)', () => {
   it('exposes a closed set of channels via window.api', () => {
     const channels = Object.values(IPC);
-    // Sanity: the contract surface is the documented 11 req/res + 4 events = 15 channels.
-    expect(channels.length).toBe(15);
+    // Sanity: the contract surface is the documented 12 req/res + 4 events = 16 channels
+    // (003 added session:prompts).
+    expect(channels.length).toBe(16);
     expect(new Set(channels).size).toBe(channels.length); // no duplicates
   });
 });

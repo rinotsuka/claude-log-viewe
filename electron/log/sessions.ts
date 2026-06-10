@@ -7,6 +7,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { SessionMeta } from '@shared/types';
+import { JsonlParser } from './parser';
+import { extractPrompts } from './grouping';
 
 export interface SessionsResult {
   sessions: SessionMeta[];
@@ -16,6 +18,40 @@ export interface SessionsResult {
 /** Reject a project/session id that is not a plain directory entry (path-traversal guard). */
 export function isSafeId(id: string): boolean {
   return id.length > 0 && !id.includes('/') && !id.includes('\\') && id !== '..' && id !== '.';
+}
+
+/**
+ * How many leading bytes of a main log we read to derive its side-menu heading. The first
+ * real user prompt sits near the top (after at most the init preamble), so a bounded prefix
+ * read keeps listing cheap for large libraries while still labelling the accordion (003).
+ */
+const TITLE_HEAD_BYTES = 128 * 1024;
+
+/**
+ * Derive a session's accordion heading from its first real user prompt (003 side menu): read
+ * only the file's leading bytes, parse the complete lines, and return that prompt's summary —
+ * the very text the accordion's first child shows. Returns null (heading then falls back to
+ * the uuid) when the prefix holds no real prompt yet or the file can't be read; never throws.
+ */
+function firstPromptTitle(mainLogPath: string): string | null {
+  let text: string;
+  try {
+    const fd = fs.openSync(mainLogPath, 'r');
+    try {
+      const size = fs.fstatSync(fd).size;
+      const len = Math.min(size, TITLE_HEAD_BYTES);
+      const buf = Buffer.alloc(len);
+      fs.readSync(fd, buf, 0, len, 0);
+      text = buf.toString('utf8');
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    return null;
+  }
+  const { entries } = new JsonlParser().push(text);
+  const firstReal = extractPrompts(entries).find((p) => !p.isPreamble);
+  return firstReal ? firstReal.summary : null;
 }
 
 function companionDirFor(projectDir: string, sessionId: string): string | null {
@@ -56,7 +92,8 @@ export function listSessions(projectDir: string): SessionsResult {
       companionDir: companionDirFor(projectDir, id),
       sizeBytes,
       mtimeMs,
-      title: null, // derived lazily on open; listing stays cheap for large libraries
+      // Heading = first user prompt (003); a bounded prefix read keeps listing cheap.
+      title: firstPromptTitle(mainLogPath),
     });
   }
 
@@ -79,7 +116,7 @@ export function buildSessionMeta(projectDir: string, sessionId: string): Session
       companionDir: companionDirFor(projectDir, sessionId),
       sizeBytes: st.size,
       mtimeMs: st.mtimeMs,
-      title: null,
+      title: firstPromptTitle(mainLogPath),
     };
   } catch {
     return null;
